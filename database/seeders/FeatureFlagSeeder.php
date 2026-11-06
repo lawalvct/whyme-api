@@ -8,19 +8,21 @@ use Illuminate\Database\Seeder;
 class FeatureFlagSeeder extends Seeder
 {
     /**
-     * Everything starts off; the owner switches features on from the admin console.
+     * Money-related features start off; the owner switches them on from the admin console.
      */
     public function run(): void
     {
+        // key => [enabled by default, visible to apps, description]
         $flags = [
-            'auto_release_enabled' => [true, 'Release vendor funds automatically by rule (STA03, DEC07). Off until the owner approves a policy.'],
-            'paid_enquiries_enabled' => [true, 'Charge for enquiries (COM04). Off at launch.'],
-            'iap_ios_enabled' => [true, 'Offer Apple in-app purchase for Pro, featured and job posts in the iOS app (docs/01 §8.1).'],
-            'ai_moderation_enabled' => [false, 'Send borderline messages to the AI moderation assist (docs/05 #1).'],
+            'auto_release_enabled' => [false, true, 'Release vendor funds automatically by rule (STA03, DEC07). Off until the owner approves a policy.'],
+            'paid_enquiries_enabled' => [false, true, 'Charge for enquiries (COM04). Off at launch.'],
+            'iap_ios_enabled' => [false, true, 'Offer Apple in-app purchase for Pro, featured and job posts in the iOS app (docs/01 §8.1).'],
+            'ai_moderation_enabled' => [false, false, 'Send borderline messages to the AI moderation assist (docs/05 #1).'],
+            'listings_require_review' => [true, true, 'New and edited listings wait for a moderator before going live (LST06). The owner may switch this off.'],
         ];
 
-        foreach ($flags as $key => [$isPublic, $description]) {
-            FeatureFlag::firstOrCreate(['key' => $key], ['enabled' => false, 'is_public' => $isPublic, 'description' => $description]);
+        foreach ($flags as $key => [$enabled, $isPublic, $description]) {
+            FeatureFlag::firstOrCreate(['key' => $key], ['enabled' => $enabled, 'is_public' => $isPublic, 'description' => $description]);
         }
     }
 }

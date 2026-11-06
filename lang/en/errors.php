@@ -23,4 +23,9 @@ return [
     'account_suspended' => 'This account is suspended. Contact WHY ME support.',
     'terms_required' => 'Please accept the current seller terms to continue.',
     'app_update_required' => 'Please update WHY ME to continue.',
+    'capability_required' => 'Turn on selling or services for your account first.',
+    'listing_limit_reached' => 'You have reached the number of active listings on your plan. Pause one, or upgrade.',
+    'content_blocked' => 'Remove phone numbers, account numbers, emails and links. Buyers contact you through WHY ME.',
+    'invalid_transition' => 'This listing changed. Refresh to see its current status.',
+    'listing_incomplete' => 'Please complete the highlighted fields before publishing.',
 ];

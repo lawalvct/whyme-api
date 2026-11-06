@@ -22,6 +22,7 @@ class StaffRolesSeeder extends Seeder
             'payouts.approve', 'payouts.approve_high',
             'pricing.manage', 'exports.financial',
             'settings.manage', 'admins.manage',
+            'taxonomy.manage',
         ];
 
         foreach ($permissions as $name) {
@@ -30,7 +31,7 @@ class StaffRolesSeeder extends Seeder
 
         $roles = [
             'super-admin' => [], // passes every check via Gate::before
-            'moderator' => ['users.view', 'moderation.review', 'verification.review'],
+            'moderator' => ['users.view', 'moderation.review', 'verification.review', 'taxonomy.manage'],
             'finance' => ['users.view', 'disputes.resolve', 'refunds.approve', 'payouts.approve', 'exports.financial'],
             'support' => ['users.view'],
         ];
