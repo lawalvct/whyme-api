@@ -3,7 +3,6 @@
 namespace App\Modules\Platform\Services;
 
 use App\Modules\Platform\Models\Language;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class Languages
@@ -11,11 +10,25 @@ class Languages
     private const CACHE_KEY = 'platform:languages';
 
     /**
-     * @return Collection<int, Language>
+     * Enabled languages in display order. Cached as plain arrays: Laravel 13 won't
+     * unserialize objects from the cache (`cache.serializable_classes` is false),
+     * so models and collections must never be cached here.
+     *
+     * @return list<array{code: string, name: string, native_name: string, is_default: bool}>
      */
-    public function enabled(): Collection
+    public function enabled(): array
     {
-        return Cache::remember(self::CACHE_KEY, 300, fn () => Language::where('enabled', true)->orderBy('sort')->get());
+        return Cache::remember(self::CACHE_KEY, 300, fn () => Language::where('enabled', true)
+            ->orderBy('sort')
+            ->get()
+            ->map(fn (Language $l) => [
+                'code' => $l->code,
+                'name' => $l->name,
+                'native_name' => $l->native_name,
+                'is_default' => $l->is_default,
+            ])
+            ->values()
+            ->all());
     }
 
     /**
@@ -23,7 +36,7 @@ class Languages
      */
     public function enabledCodes(): array
     {
-        $codes = $this->enabled()->pluck('code')->all();
+        $codes = array_column($this->enabled(), 'code');
 
         return $codes === [] ? [config('app.fallback_locale')] : $codes;
     }
@@ -35,7 +48,13 @@ class Languages
 
     public function default(): string
     {
-        return $this->enabled()->firstWhere('is_default', true)->code ?? config('app.fallback_locale');
+        foreach ($this->enabled() as $language) {
+            if ($language['is_default']) {
+                return $language['code'];
+            }
+        }
+
+        return config('app.fallback_locale');
     }
 
     public function forget(): void

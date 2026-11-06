@@ -2,7 +2,6 @@
 
 namespace App\Modules\Platform\Http\Controllers;
 
-use App\Modules\Platform\Models\Language;
 use App\Modules\Platform\Services\Features;
 use App\Modules\Platform\Services\Languages;
 use App\Modules\Platform\Services\Settings;
@@ -20,11 +19,11 @@ class ConfigController
         return response()->json(['data' => [
             'locale' => App::getLocale(),
             'default_language' => $languages->default(),
-            'languages' => $languages->enabled()->map(fn (Language $l) => [
-                'code' => $l->code,
-                'name' => $l->name,
-                'native_name' => $l->native_name,
-            ])->values(),
+            'languages' => array_map(fn (array $l) => [
+                'code' => $l['code'],
+                'name' => $l['name'],
+                'native_name' => $l['native_name'],
+            ], $languages->enabled()),
             'min_supported_version' => [
                 'android' => $settings->get('app.min_version.android', config('whyme.app_versions.android')),
                 'ios' => $settings->get('app.min_version.ios', config('whyme.app_versions.ios')),

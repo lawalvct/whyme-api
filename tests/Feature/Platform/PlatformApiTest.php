@@ -7,6 +7,7 @@ use Database\Seeders\FeatureFlagSeeder;
 use Database\Seeders\LanguageSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class PlatformApiTest extends TestCase
@@ -62,6 +63,24 @@ class PlatformApiTest extends TestCase
             ->assertJsonPath('min_version', '2.0.0');
 
         $this->getJson('/api/v1/config', $headers)->assertOk();
+    }
+
+    public function test_cached_platform_data_survives_a_serializing_cache_store(): void
+    {
+        // The array store used in tests doesn't serialize; production stores do, and
+        // Laravel 13 refuses to unserialize objects. Read /config twice through a file store.
+        config(['cache.default' => 'file']);
+        Cache::flush();
+
+        try {
+            $this->getJson('/api/v1/config')->assertOk();
+            $this->getJson('/api/v1/config', ['Accept-Language' => 'ig'])
+                ->assertOk()
+                ->assertJsonPath('data.locale', 'ig')
+                ->assertJsonPath('data.languages.1.native_name', 'Igbo');
+        } finally {
+            Cache::flush();
+        }
     }
 
     public function test_errors_share_one_shape(): void
