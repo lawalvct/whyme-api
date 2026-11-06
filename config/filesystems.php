@@ -47,6 +47,27 @@ return [
             'report' => false,
         ],
 
+        // Quarantined uploads, CVs, ID documents, evidence and unpublished photos.
+        // Outside the web root; reached only through permission-checked routes (docs/01 §6.5).
+        'media_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media-private'),
+            'throw' => true,
+            'report' => false,
+        ],
+
+        // Photos of published listings only. Served by Nginx at media.<domain> and cached
+        // by Cloudflare; locally through `php artisan storage:link` at /storage/media.
+        // Code only ever uses Storage::disk('media_public'), so moving to S3/R2 is config.
+        'media_public' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/media'),
+            'url' => env('MEDIA_PUBLIC_URL') ?: rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/media',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

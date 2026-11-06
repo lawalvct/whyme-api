@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             StaffRolesSeeder::class,
             AdminSeeder::class,
             TaxonomySeeder::class,
+            SearchSynonymSeeder::class,
         ]);
 
         if (app()->environment('local')) {

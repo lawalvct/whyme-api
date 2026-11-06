@@ -5,6 +5,7 @@ namespace App\Modules\Catalogue\Actions;
 use App\Modules\Catalogue\Actions\Concerns\LocksListings;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Services\ListingPhotos;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 class ModerateListing
 {
     use LocksListings;
+
+    public function __construct(private readonly ListingPhotos $photos) {}
 
     public function approve(Listing $listing, Admin $moderator): Listing
     {
@@ -50,6 +53,16 @@ class ModerateListing
 
             if (! in_array($fresh->status, $from, true)) {
                 throw new ApiException('invalid_transition', 409);
+            }
+
+            // Publishing means the moderator has seen the photos shown with it, so
+            // they may now be copied to the public disk. A photo still processing
+            // hasn't been seen yet: try again once it's ready.
+            if ($to === ListingStatus::Published) {
+                if ($this->photos->hasProcessing($fresh)) {
+                    throw new ApiException('photos_processing', 425, retryable: true);
+                }
+                $this->photos->approve($fresh);
             }
 
             $old = $fresh->status;

@@ -1,6 +1,8 @@
 <?php
 
+use App\Modules\Discovery\DiscoveryServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Platform\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
@@ -9,5 +11,7 @@ return [
     AppServiceProvider::class,
     PlatformServiceProvider::class,
     IdentityServiceProvider::class,
+    MediaServiceProvider::class,
+    DiscoveryServiceProvider::class,
     AdminPanelProvider::class,
 ];

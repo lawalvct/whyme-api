@@ -3,6 +3,8 @@
 namespace App\Modules\Catalogue\Http\Resources;
 
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Media\Models\Upload;
+use App\Modules\Media\Services\MediaUrls;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +21,18 @@ class OwnerListingResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $urls = MediaUrls::make();
+
+        /** @var list<array{id: string, status: string, approved: bool, width: int|null, height: int|null, urls: array{large: string|null, medium: string|null, thumb: string|null}}> $photos */
+        $photos = $this->photos->map(fn (Upload $photo) => [
+            'id' => $photo->id,
+            'status' => $photo->status->value,
+            'approved' => $photo->approved_at !== null,
+            'width' => $photo->width,
+            'height' => $photo->height,
+            'urls' => $urls->signedSet($photo),
+        ])->values()->all();
+
         return [
             'id' => $this->id,
             'client_id' => $this->client_id,
@@ -36,6 +50,7 @@ class OwnerListingResource extends JsonResource
             'fulfilment' => $this->fulfilment ?? [],
             'service_area_ids' => $this->service_area_ids ?? [],
             'availability_note' => $this->availability_note,
+            'photos' => $photos,
             'version' => $this->version,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
             'published_at' => $this->published_at?->toIso8601String(),

@@ -3,6 +3,8 @@
 namespace App\Modules\Catalogue\Http\Resources;
 
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Services\ListingMediaPublisher;
+use App\Modules\Media\Models\Upload;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +22,19 @@ class PublicListingResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $publisher = ListingMediaPublisher::make();
+
+        // Only photos a moderator has seen, from the public disk (SAF03).
+        /** @var list<array{id: string, width: int|null, height: int|null, urls: array{large: string, medium: string, thumb: string}}> $photos */
+        $photos = $this->photos
+            ->filter(fn (Upload $photo) => $photo->isPublishable())
+            ->map(fn (Upload $photo) => [
+                'id' => $photo->id,
+                'width' => $photo->width,
+                'height' => $photo->height,
+                'urls' => $publisher->urls($this->resource, $photo),
+            ])->values()->all();
+
         return [
             'id' => $this->id,
             'kind' => $this->kind->value,
@@ -31,6 +46,7 @@ class PublicListingResource extends JsonResource
             'fulfilment' => $this->fulfilment ?? [],
             'service_area_ids' => $this->service_area_ids ?? [],
             'availability_note' => $this->availability_note,
+            'photos' => $photos,
             'category' => [
                 'id' => $this->category_id,
                 'slug' => $this->category?->slug,

@@ -1234,6 +1234,228 @@
                 }
             }
         },
+        "/v1/search/listings": {
+            "get": {
+                "operationId": "search.listings",
+                "summary": "Search published listings, most relevant first. Same filters as browsing.\n`categories` lists categories whose name matches the words, so the app can\noffer \"See all Plumbers\" next to the results. Follow `links.next` for more",
+                "tags": [
+                    "Search"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/ListingKind"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "category_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "location_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "min_price",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "max_price",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 25
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `PublicListingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PublicListingResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "path",
+                                                "per_page",
+                                                "to"
+                                            ]
+                                        },
+                                        "categories": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "slug": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "slug",
+                                                    "type",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta",
+                                        "categories"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/taxonomy": {
             "get": {
                 "operationId": "taxonomy.show",
@@ -1399,6 +1621,139 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/v1/uploads": {
+            "post": {
+                "operationId": "uploads.store",
+                "summary": "Upload a file into quarantine. Returns at once with `status: processing`;\npoll `GET /me/uploads/{id}`, or just submit: the server waits for it",
+                "tags": [
+                    "Upload"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreUploadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/uploads/{upload}": {
+            "get": {
+                "operationId": "me.uploads.show",
+                "summary": "One of the caller's own uploads. Anyone else's is a 404",
+                "tags": [
+                    "Upload"
+                ],
+                "parameters": [
+                    {
+                        "name": "upload",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`UploadResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UploadResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/uploads/{upload}/{variant}": {
+            "get": {
+                "operationId": "uploads.variant",
+                "summary": "Streams a private size. Reached only through a signed link from MediaUrls",
+                "tags": [
+                    "Upload"
+                ],
+                "parameters": [
+                    {
+                        "name": "upload",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "variant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "image/webp": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -1673,6 +2028,76 @@
                             "null"
                         ]
                     },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "processing",
+                                        "ready",
+                                        "rejected"
+                                    ]
+                                },
+                                "approved": {
+                                    "type": "boolean"
+                                },
+                                "width": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "height": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "urls": {
+                                    "type": "object",
+                                    "properties": {
+                                        "large": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "medium": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "thumb": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "large",
+                                        "medium",
+                                        "thumb"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "status",
+                                "approved",
+                                "width",
+                                "height",
+                                "urls"
+                            ]
+                        }
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -1724,6 +2149,7 @@
                     "fulfilment",
                     "service_area_ids",
                     "availability_note",
+                    "photos",
                     "version",
                     "submitted_at",
                     "published_at",
@@ -1777,6 +2203,54 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "width": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "height": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "urls": {
+                                    "type": "object",
+                                    "properties": {
+                                        "large": {
+                                            "type": "string"
+                                        },
+                                        "medium": {
+                                            "type": "string"
+                                        },
+                                        "thumb": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "large",
+                                        "medium",
+                                        "thumb"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "urls"
+                            ]
+                        }
                     },
                     "category": {
                         "type": "object",
@@ -1845,6 +2319,7 @@
                     "fulfilment",
                     "service_area_ids",
                     "availability_note",
+                    "photos",
                     "category",
                     "location",
                     "seller",
@@ -2027,6 +2502,15 @@
                             "null"
                         ],
                         "maxLength": 200
+                    },
+                    "photo_ids": {
+                        "type": "array",
+                        "description": "The gallery in display order: IDs from POST /uploads. The per-plan limit\nis a setting, checked by ListingPhotos; 20 only bounds the request.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -2037,6 +2521,32 @@
                     "description"
                 ],
                 "title": "StoreListingRequest"
+            },
+            "StoreUploadRequest": {
+                "type": "object",
+                "description": "Multipart upload. The apps shrink photos to about 1600 px before sending\n(docs/01 \u00a76.5); these limits stop oversized or hostile files reaching the\nimage decoder (pixel limits are read from the header, before decoding).",
+                "properties": {
+                    "purpose": {
+                        "$ref": "#/components/schemas/UploadPurpose"
+                    },
+                    "client_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream"
+                    }
+                },
+                "required": [
+                    "purpose",
+                    "file"
+                ],
+                "title": "StoreUploadRequest"
             },
             "UpdateListingRequest": {
                 "type": "object",
@@ -2106,6 +2616,15 @@
                             "null"
                         ],
                         "maxLength": 200
+                    },
+                    "photo_ids": {
+                        "type": "array",
+                        "description": "The gallery in display order: IDs from POST /uploads. The per-plan limit\nis a setting, checked by ListingPhotos; 20 only bounds the request.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -2137,6 +2656,108 @@
                     "version"
                 ],
                 "title": "UpdateProfileRequest"
+            },
+            "UploadPurpose": {
+                "type": "string",
+                "description": "What a file is for. Each purpose has its own types, size limit and the sizes generated from it (DEC12: owner-tunable later; these are the proposed values). Verification documents, CVs and chat attachments join this list in later slices.\n",
+                "enum": [
+                    "listing_photo"
+                ],
+                "title": "UploadPurpose"
+            },
+            "UploadResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "client_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "purpose": {
+                        "type": "string",
+                        "const": "listing_photo"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "processing",
+                            "ready",
+                            "rejected"
+                        ]
+                    },
+                    "rejection_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "width": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "height": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "urls": {
+                        "type": "object",
+                        "properties": {
+                            "large": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "medium": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "thumb": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "large",
+                            "medium",
+                            "thumb"
+                        ]
+                    },
+                    "attached": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "client_id",
+                    "purpose",
+                    "status",
+                    "rejection_reason",
+                    "width",
+                    "height",
+                    "urls",
+                    "attached",
+                    "created_at"
+                ],
+                "title": "UploadResource"
             },
             "UserResource": {
                 "type": "object",
@@ -2235,6 +2856,25 @@
             },
             "AuthenticationException": {
                 "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {

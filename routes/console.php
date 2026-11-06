@@ -2,7 +2,12 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Retention rules: expired OTP challenges, idempotency records, and uploads that
+// were never attached to anything (OFF05). Each model's prunable() says which rows.
+Schedule::command('model:prune')->dailyAt('03:15')->onOneServer()->withoutOverlapping();

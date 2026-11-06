@@ -4,10 +4,12 @@ namespace App\Modules\Catalogue\Actions;
 
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Services\ListingPhotos;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Exceptions\ApiException;
-use App\Modules\Platform\Support\SearchText;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Saves a new listing as a private draft. Drafts can be created offline and
@@ -15,6 +17,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
  */
 class CreateListing
 {
+    public function __construct(private readonly ListingPhotos $photos) {}
+
     /**
      * @param  array<string, mixed>  $data  validated StoreListingRequest input
      */
@@ -26,23 +30,31 @@ class CreateListing
             throw new ApiException('capability_required', 403, data: ['capability' => $kind->requiredCapability()->value]);
         }
 
-        if (! empty($data['client_id'])) {
-            $existing = Listing::where('seller_id', $seller->getKey())->where('client_id', $data['client_id'])->first();
-            if ($existing) {
-                return $existing;
+        if (! empty($data['client_id']) && ($existing = $this->existing($seller, $data['client_id']))) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($seller, $data) {
+            $listing = new Listing([...Arr::except($data, ['photo_ids']), 'seller_id' => $seller->getKey()]);
+            $listing->refreshSearchText();
+
+            try {
+                $listing->save();
+            } catch (UniqueConstraintViolationException $e) {
+                // Two retries of the same offline create raced: return the one that won.
+                return $this->existing($seller, (string) ($data['client_id'] ?? '')) ?? throw $e;
             }
-        }
 
-        $listing = new Listing([...$data, 'seller_id' => $seller->getKey()]);
-        $listing->search_text = SearchText::from($listing->title, $listing->description);
+            if (! empty($data['photo_ids'])) {
+                $this->photos->replace($listing, $data['photo_ids']);
+            }
 
-        try {
-            $listing->save();
-        } catch (UniqueConstraintViolationException) {
-            // Two retries of the same offline create raced: return the one that won.
-            return Listing::where('seller_id', $seller->getKey())->where('client_id', $data['client_id'])->firstOrFail();
-        }
+            return $listing;
+        });
+    }
 
-        return $listing;
+    private function existing(User $seller, string $clientId): ?Listing
+    {
+        return Listing::where('seller_id', $seller->getKey())->where('client_id', $clientId)->first();
     }
 }

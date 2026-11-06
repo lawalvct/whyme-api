@@ -4,18 +4,21 @@ namespace App\Modules\Catalogue\Actions;
 
 use App\Modules\Catalogue\Actions\Concerns\LocksListings;
 use App\Modules\Catalogue\Enums\ListingStatus;
+use App\Modules\Catalogue\Jobs\SyncListingMedia;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Services\ListingPhotos;
 use App\Modules\Catalogue\Services\ListingScreening;
+use App\Modules\Catalogue\Support\ReviewFlags;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Features;
-use App\Modules\Platform\Support\SearchText;
 use App\Modules\Taxonomy\Models\Category;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Owner edits. A published listing whose public text changes is screened again,
- * and goes back to review when review is on or the text looks risky (LST06).
+ * Owner edits. A published listing whose text or photos change is screened again,
+ * and goes back to review when review is on, the text looks risky, or it has
+ * photos no moderator has seen yet (LST06, SAF04).
  */
 class UpdateListing
 {
@@ -28,6 +31,7 @@ class UpdateListing
 
     public function __construct(
         private readonly ListingScreening $content,
+        private readonly ListingPhotos $photos,
         private readonly Features $features,
     ) {}
 
@@ -45,24 +49,32 @@ class UpdateListing
                 $this->assertCategoryMatches($fresh, (int) $changes['category_id']);
             }
 
+            $photosChanged = array_key_exists('photo_ids', $data)
+                && $this->photos->replace($fresh, $data['photo_ids'] ?? []);
+
             $fresh->fill($changes);
-            if (! $fresh->isDirty()) {
+            if (! $fresh->isDirty() && ! $photosChanged) {
                 return $fresh;
             }
 
-            $fresh->search_text = SearchText::from($fresh->title, $fresh->description);
+            $fresh->refreshSearchText();
 
             if ($fresh->status === ListingStatus::Published) {
                 $scan = $this->content->screen($fresh);
-                if (! $scan->isAllowed() || $this->features->enabled('listings_require_review')) {
+                $newPhotos = $this->photos->needsReview($fresh);
+                if (! $scan->isAllowed() || $newPhotos || $this->features->enabled('listings_require_review')) {
                     $fresh->status = ListingStatus::PendingReview;
-                    $fresh->moderation_flags = $scan->reasons ?: null;
+                    $fresh->moderation_flags = ReviewFlags::from($scan, $newPhotos);
                     $fresh->submitted_at = now();
                 }
             }
 
             $fresh->version++;
             $fresh->save();
+
+            if ($photosChanged) {
+                SyncListingMedia::dispatch($fresh->getKey())->afterCommit();
+            }
 
             return $fresh;
         });

@@ -7,7 +7,9 @@ use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Catalogue\Services\ListingCaps;
+use App\Modules\Catalogue\Services\ListingPhotos;
 use App\Modules\Catalogue\Services\ListingScreening;
+use App\Modules\Catalogue\Support\ReviewFlags;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  *
  * The seller row is locked while the plan cap is counted, so two devices can't
  * both take the last slot (AT04). Clear contact/payment details are refused;
- * risky text, or review being switched on, sends the listing to moderators.
+ * risky text, photos no moderator has seen, or review being switched on, send
+ * the listing to moderators. Photos still processing make it retry (OFF05).
  */
 class SubmitListing
 {
@@ -28,6 +31,7 @@ class SubmitListing
     public function __construct(
         private readonly ListingCaps $caps,
         private readonly ListingScreening $content,
+        private readonly ListingPhotos $photos,
         private readonly Features $features,
     ) {}
 
@@ -47,6 +51,7 @@ class SubmitListing
             }
 
             $this->assertComplete($fresh);
+            $this->photos->assertSubmittable($fresh);
 
             $limit = $this->caps->limitFor($seller, $fresh->kind);
             $used = $this->caps->used($seller, $fresh->kind, $fresh->getKey());
@@ -55,10 +60,11 @@ class SubmitListing
             }
 
             $scan = $this->content->screen($fresh);
-            $needsReview = ! $scan->isAllowed() || $this->features->enabled('listings_require_review');
+            $newPhotos = $this->photos->needsReview($fresh);
+            $needsReview = ! $scan->isAllowed() || $newPhotos || $this->features->enabled('listings_require_review');
 
             $fresh->status = $needsReview ? ListingStatus::PendingReview : ListingStatus::Published;
-            $fresh->moderation_flags = $scan->reasons ?: null;
+            $fresh->moderation_flags = ReviewFlags::from($scan, $newPhotos);
             $fresh->status_reason = null;
             $fresh->submitted_at = now();
             $fresh->published_at = $needsReview ? $fresh->published_at : now();

@@ -7,6 +7,8 @@ use App\Modules\Platform\Exceptions\RollbackWithResponse;
 use App\Modules\Platform\Models\IdempotencyKey;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +26,25 @@ class EnsureIdempotency
 {
     private const METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
+    /**
+     * What makes two requests "the same". PHP doesn't expose the raw body of a
+     * multipart upload, so for those it's the form fields plus each file's hash.
+     */
+    private function body(Request $request): string
+    {
+        $files = $request->allFiles();
+        if ($files === []) {
+            return $request->getContent();
+        }
+
+        $hashes = array_map(
+            fn (UploadedFile $file) => hash_file('sha256', $file->getRealPath()),
+            Arr::flatten($files),
+        );
+
+        return (string) json_encode([$request->request->all(), $hashes]);
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $key = $request->header('Idempotency-Key');
@@ -35,7 +56,7 @@ class EnsureIdempotency
         }
 
         $owner = (string) ($request->user('sanctum')?->getAuthIdentifier() ?? 'guest');
-        $hash = hash('sha256', $request->method().' '.$request->path().' '.$request->getContent());
+        $hash = hash('sha256', $request->method().' '.$request->path().' '.$this->body($request));
 
         $lock = Cache::lock("idempotency:$owner:$key", config('whyme.idempotency.lock_seconds'));
         if (! $lock->get()) {

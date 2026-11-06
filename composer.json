@@ -11,6 +11,7 @@
         "dedoc/scramble": "^0.13.53",
         "filament/filament": "^5.11",
         "giggsey/libphonenumber-for-php": "^9.0",
+        "intervention/image": "^4.2",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",

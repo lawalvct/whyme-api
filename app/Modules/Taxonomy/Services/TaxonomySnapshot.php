@@ -54,6 +54,32 @@ class TaxonomySnapshot
         });
     }
 
+    /**
+     * The location and every active location inside it (state → LGAs → areas).
+     * An unknown or inactive ID returns just itself, so the filter finds nothing
+     * rather than everything.
+     *
+     * @return list<int>
+     */
+    public function locationWithDescendants(int $id): array
+    {
+        $children = [];
+        foreach ($this->get()['locations'] as $location) {
+            if ($location['parent_id'] !== null) {
+                $children[(int) $location['parent_id']][] = (int) $location['id'];
+            }
+        }
+
+        $ids = [$id];
+        for ($i = 0; $i < count($ids); $i++) {
+            foreach ($children[$ids[$i]] ?? [] as $child) {
+                $ids[] = $child;
+            }
+        }
+
+        return $ids;
+    }
+
     public static function forget(): void
     {
         Cache::forget(self::CACHE_KEY);

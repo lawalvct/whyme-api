@@ -32,6 +32,12 @@ return [
         'lock_seconds' => 30,
     ],
 
+    'search' => [
+        // Must equal MySQL's innodb_ft_min_token_size. Production sets both to 2 so
+        // "AC" and "TV" are indexed (docs/01 §10); shorter words fall back to REGEXP.
+        'min_token_size' => (int) env('SEARCH_FT_MIN_TOKEN_SIZE', 3),
+    ],
+
     // Defaults only; the `app.min_version.*` settings override them (docs/01 §5.6).
     'app_versions' => [
         'android' => env('MIN_APP_VERSION_ANDROID', '0.0.0'),

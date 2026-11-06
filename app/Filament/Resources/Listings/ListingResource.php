@@ -8,17 +8,21 @@ use App\Modules\Catalogue\Actions\ModerateListing;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Identity\Models\Admin;
+use App\Modules\Media\Models\Upload;
+use App\Modules\Media\Services\MediaUrls;
 use App\Modules\Platform\Exceptions\ApiException;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -71,6 +75,12 @@ class ListingResource extends Resource
                     ->badge()
                     ->color('warning')
                     ->placeholder('None'),
+                ImageEntry::make('photo_previews')
+                    ->label('Photos (check them for phone numbers, QR codes and watermarks)')
+                    ->state(fn (Listing $record) => self::photoUrls($record, 'medium'))
+                    ->imageHeight(220)
+                    ->placeholder('No photos')
+                    ->columnSpanFull(),
                 TextEntry::make('description')->columnSpanFull(),
                 TextEntry::make('availability_note')->placeholder('-'),
                 TextEntry::make('price_kobo')
@@ -89,7 +99,15 @@ class ListingResource extends Resource
     {
         return $table
             ->defaultSort('submitted_at')
+            ->modifyQueryUsing(fn ($query) => $query->with(['seller', 'photos']))
             ->columns([
+                ImageColumn::make('photo_thumbs')
+                    ->label('Photos')
+                    ->state(fn (Listing $record) => self::photoUrls($record, 'thumb'))
+                    ->imageHeight(40)
+                    ->stacked()
+                    ->limit(3)
+                    ->limitedRemainingText(),
                 TextColumn::make('title')->searchable()->limit(40),
                 TextColumn::make('kind')->badge(),
                 TextColumn::make('seller.name')->label('Seller')->searchable(),
@@ -138,6 +156,22 @@ class ListingResource extends Resource
         ];
     }
 
+    /**
+     * Signed links to the private sizes: moderators see photos before they're public.
+     *
+     * @return list<string>
+     */
+    private static function photoUrls(Listing $listing, string $size): array
+    {
+        $urls = app(MediaUrls::class);
+
+        return $listing->photos
+            ->map(fn (Upload $photo) => $urls->signed($photo, $size))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     private static function reasonField(): Textarea
     {
         return Textarea::make('reason')
@@ -156,8 +190,13 @@ class ListingResource extends Resource
             try {
                 $decision(app(ModerateListing::class), $record, auth('admin')->user(), $data);
                 Notification::make()->title($done)->success()->send();
-            } catch (ApiException) {
-                Notification::make()->title('This listing changed meanwhile. Refresh and check it again.')->danger()->send();
+            } catch (ApiException $e) {
+                Notification::make()
+                    ->title($e->errorCode === 'photos_processing'
+                        ? 'Some photos are still being prepared. Try again in a minute.'
+                        : 'This listing changed meanwhile. Refresh and check it again.')
+                    ->danger()
+                    ->send();
             }
         };
     }
