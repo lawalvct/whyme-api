@@ -2,10 +2,14 @@
 
 namespace App\Modules\Discovery\Http\Controllers;
 
+use App\Modules\Catalogue\Enums\ProfileKind;
 use App\Modules\Catalogue\Http\Resources\PublicListingResource;
+use App\Modules\Catalogue\Http\Resources\PublicProfileResource;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Models\Profile;
 use App\Modules\Discovery\Http\Requests\SearchListingsRequest;
-use App\Modules\Discovery\Services\ListingSearch;
+use App\Modules\Discovery\Http\Requests\SearchProfilesRequest;
+use App\Modules\Discovery\Services\KeywordSearch;
 use App\Modules\Discovery\Services\SearchMisses;
 use App\Modules\Discovery\Services\Synonyms;
 use App\Modules\Discovery\Support\SearchQuery;
@@ -26,7 +30,7 @@ class SearchController
      */
     public function listings(
         SearchListingsRequest $request,
-        ListingSearch $search,
+        KeywordSearch $search,
         Synonyms $synonyms,
         SearchMisses $misses,
         TaxonomySnapshot $taxonomy,
@@ -35,7 +39,7 @@ class SearchController
         $parsed = SearchQuery::parse((string) $request->validated('q'), $synonyms->map());
 
         $query = Listing::published()
-            ->with(['category', 'location', 'seller', 'photos'])
+            ->with(PublicListingResource::WITH)
             ->matching($filters);
 
         if ($parsed->isEmpty()) {
@@ -56,6 +60,48 @@ class SearchController
 
         return PublicListingResource::collection($results)->additional([
             'categories' => $this->matchingCategories($taxonomy, $parsed, $filters['kind']),
+        ]);
+    }
+
+    /**
+     * Search published business and provider profiles by name, description,
+     * category and area ("electrician warri"), most relevant first.
+     */
+    public function profiles(
+        SearchProfilesRequest $request,
+        KeywordSearch $search,
+        Synonyms $synonyms,
+        SearchMisses $misses,
+        TaxonomySnapshot $taxonomy,
+    ): AnonymousResourceCollection {
+        $kind = ProfileKind::tryFrom((string) $request->validated('kind'));
+        $location = $request->validated('location_id');
+        $parsed = SearchQuery::parse((string) $request->validated('q'), $synonyms->map());
+
+        $query = Profile::published()
+            ->with(['category', 'location', 'media', 'user.capabilities'])
+            ->when($kind, fn ($q) => $q->where('kind', $kind))
+            ->when($request->validated('category_id'), fn ($q, $v) => $q->where('category_id', $v))
+            ->when($location !== null, fn ($q) => $q->whereIn('location_id', $taxonomy->locationWithDescendants((int) $location)));
+
+        if ($parsed->isEmpty()) {
+            $query->whereRaw('1 = 0');
+        } else {
+            $search->apply($query, $parsed);
+        }
+
+        $results = $query
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->simplePaginate(20)
+            ->withQueryString();
+
+        if ($results->onFirstPage() && $results->isEmpty()) {
+            $misses->record($parsed->normalised, $kind?->value);
+        }
+
+        return PublicProfileResource::collection($results)->additional([
+            'categories' => $this->matchingCategories($taxonomy, $parsed, $kind?->categoryType()->value),
         ]);
     }
 

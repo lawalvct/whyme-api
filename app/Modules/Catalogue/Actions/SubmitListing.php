@@ -6,11 +6,11 @@ use App\Modules\Catalogue\Actions\Concerns\LocksListings;
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Services\ContentScreening;
 use App\Modules\Catalogue\Services\ListingCaps;
-use App\Modules\Catalogue\Services\ListingPhotos;
-use App\Modules\Catalogue\Services\ListingScreening;
 use App\Modules\Catalogue\Support\ReviewFlags;
 use App\Modules\Identity\Models\User;
+use App\Modules\Media\Services\Gallery;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
 use App\Modules\Platform\Services\Features;
@@ -30,8 +30,8 @@ class SubmitListing
 
     public function __construct(
         private readonly ListingCaps $caps,
-        private readonly ListingScreening $content,
-        private readonly ListingPhotos $photos,
+        private readonly ContentScreening $content,
+        private readonly Gallery $photos,
         private readonly Features $features,
     ) {}
 

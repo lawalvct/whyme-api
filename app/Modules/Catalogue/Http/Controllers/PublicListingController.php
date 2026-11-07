@@ -16,7 +16,7 @@ class PublicListingController
     public function index(ListingFiltersRequest $request): AnonymousResourceCollection
     {
         $listings = Listing::published()
-            ->with(['category', 'location', 'seller', 'photos'])
+            ->with(PublicListingResource::WITH)
             ->matching($request->filters())
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -28,7 +28,7 @@ class PublicListingController
     public function show(string $listing): PublicListingResource
     {
         return PublicListingResource::make(
-            Listing::published()->with(['category', 'location', 'seller', 'photos'])->findOrFail($listing),
+            Listing::published()->with(PublicListingResource::WITH)->findOrFail($listing),
         );
     }
 }

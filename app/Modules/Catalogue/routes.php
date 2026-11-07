@@ -1,7 +1,9 @@
 <?php
 
 use App\Modules\Catalogue\Http\Controllers\OwnerListingController;
+use App\Modules\Catalogue\Http\Controllers\OwnerProfileController;
 use App\Modules\Catalogue\Http\Controllers\PublicListingController;
+use App\Modules\Catalogue\Http\Controllers\PublicProfileController;
 use App\Modules\Identity\Http\Middleware\EnsureAccountActive;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +23,19 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me/list
     Route::post('{listing}/resume', [OwnerListingController::class, 'submit'])->name('resume');
     Route::post('{listing}/pause', [OwnerListingController::class, 'pause'])->name('pause');
     Route::delete('{listing}', [OwnerListingController::class, 'destroy'])->name('destroy');
+});
+
+// Business and provider pages (LST03, LST04).
+Route::prefix('profiles')->name('profiles.')->group(function () {
+    Route::get('/', [PublicProfileController::class, 'index'])->name('index');
+    Route::get('{profile}', [PublicProfileController::class, 'show'])->name('show');
+    Route::get('{profile}/listings', [PublicProfileController::class, 'listings'])->name('listings');
+});
+
+// The user's own profiles, one per kind: business, provider.
+Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me/profiles')->name('me.profiles.')->where(['kind' => 'business|provider'])->group(function () {
+    Route::get('/', [OwnerProfileController::class, 'index'])->name('index');
+    Route::get('{kind}', [OwnerProfileController::class, 'show'])->name('show');
+    Route::put('{kind}', [OwnerProfileController::class, 'save'])->name('save');
+    Route::post('{kind}/submit', [OwnerProfileController::class, 'submit'])->name('submit');
 });

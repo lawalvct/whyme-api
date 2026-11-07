@@ -4,11 +4,12 @@ namespace App\Modules\Catalogue\Actions;
 
 use App\Modules\Catalogue\Actions\Concerns\LocksListings;
 use App\Modules\Catalogue\Enums\ListingStatus;
-use App\Modules\Catalogue\Jobs\SyncListingMedia;
 use App\Modules\Catalogue\Models\Listing;
-use App\Modules\Catalogue\Services\ListingPhotos;
-use App\Modules\Catalogue\Services\ListingScreening;
+use App\Modules\Catalogue\Services\ContentScreening;
+use App\Modules\Catalogue\Support\PhotoLimits;
 use App\Modules\Catalogue\Support\ReviewFlags;
+use App\Modules\Media\Jobs\SyncPublicMedia;
+use App\Modules\Media\Services\Gallery;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Features;
 use App\Modules\Taxonomy\Models\Category;
@@ -30,8 +31,9 @@ class UpdateListing
     ];
 
     public function __construct(
-        private readonly ListingScreening $content,
-        private readonly ListingPhotos $photos,
+        private readonly ContentScreening $content,
+        private readonly Gallery $photos,
+        private readonly PhotoLimits $limits,
         private readonly Features $features,
     ) {}
 
@@ -50,7 +52,7 @@ class UpdateListing
             }
 
             $photosChanged = array_key_exists('photo_ids', $data)
-                && $this->photos->replace($fresh, $data['photo_ids'] ?? []);
+                && $this->photos->replace($fresh, 'photos', $data['photo_ids'] ?? [], $this->limits->listing(), 'photo_ids');
 
             $fresh->fill($changes);
             if (! $fresh->isDirty() && ! $photosChanged) {
@@ -73,7 +75,7 @@ class UpdateListing
             $fresh->save();
 
             if ($photosChanged) {
-                SyncListingMedia::dispatch($fresh->getKey())->afterCommit();
+                SyncPublicMedia::after($fresh);
             }
 
             return $fresh;

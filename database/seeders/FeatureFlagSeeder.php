@@ -19,6 +19,7 @@ class FeatureFlagSeeder extends Seeder
             'iap_ios_enabled' => [false, true, 'Offer Apple in-app purchase for Pro, featured and job posts in the iOS app (docs/01 §8.1).'],
             'ai_moderation_enabled' => [false, false, 'Send borderline messages to the AI moderation assist (docs/05 #1).'],
             'listings_require_review' => [true, true, 'New and edited listings wait for a moderator before going live (LST06). The owner may switch this off.'],
+            'profiles_require_review' => [true, true, 'New and edited business and provider profiles wait for a moderator before going live (SAF06).'],
         ];
 
         foreach ($flags as $key => [$enabled, $isPublic, $description]) {

@@ -29,7 +29,7 @@ final class ListingRules
             'service_area_ids.*' => ['integer', Rule::exists('locations', 'id')->where('is_active', true)],
             'availability_note' => ['nullable', 'string', 'max:200'],
             // The gallery in display order: IDs from POST /uploads. The per-plan limit
-            // is a setting, checked by ListingPhotos; 20 only bounds the request.
+            // is a setting, checked by the Gallery; 20 only bounds the request.
             'photo_ids' => ['sometimes', 'array', 'max:20'],
             'photo_ids.*' => ['string', 'ulid', 'distinct'],
         ];

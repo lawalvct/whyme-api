@@ -3,8 +3,8 @@
 namespace App\Modules\Catalogue\Http\Resources;
 
 use App\Modules\Catalogue\Models\Listing;
-use App\Modules\Catalogue\Services\ListingMediaPublisher;
 use App\Modules\Media\Models\Upload;
+use App\Modules\Media\Services\PublicMedia;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,11 +18,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PublicListingResource extends JsonResource
 {
     /**
+     * Relations every query feeding this resource should eager load.
+     */
+    public const WITH = ['category', 'location', 'seller.capabilities', 'sellerProfiles', 'photos'];
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
-        $publisher = ListingMediaPublisher::make();
+        $publisher = PublicMedia::make();
 
         // Only photos a moderator has seen, from the public disk (SAF03).
         /** @var list<array{id: string, width: int|null, height: int|null, urls: array{large: string, medium: string, thumb: string}}> $photos */
@@ -34,6 +39,8 @@ class PublicListingResource extends JsonResource
                 'height' => $photo->height,
                 'urls' => $publisher->urls($this->resource, $photo),
             ])->values()->all();
+
+        $profile = $this->sellerProfile();
 
         return [
             'id' => $this->id,
@@ -58,7 +65,10 @@ class PublicListingResource extends JsonResource
             ],
             'seller' => [
                 'id' => $this->seller_id,
-                'name' => $this->seller?->name,
+                // The business or trade name when they have a published profile.
+                'name' => $profile?->display_name ?? $this->seller?->name,
+                'profile_id' => $profile?->id,
+                'verified' => $this->sellerIsVerified(),
             ],
             'published_at' => $this->published_at?->toIso8601String(),
         ];

@@ -4,8 +4,13 @@ namespace App\Modules\Catalogue\Models;
 
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Enums\ListingStatus;
+use App\Modules\Catalogue\Enums\ProfileStatus;
 use App\Modules\Catalogue\Observers\ListingObserver;
+use App\Modules\Identity\Enums\VerificationState;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Models\UserCapability;
+use App\Modules\Media\Concerns\InteractsWithMedia;
+use App\Modules\Media\Contracts\HasPublicMedia;
 use App\Modules\Media\Models\Upload;
 use App\Modules\Platform\Support\SearchText;
 use App\Modules\Taxonomy\Models\Category;
@@ -13,24 +18,29 @@ use App\Modules\Taxonomy\Models\Location;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A product or service listing (LST05). Contact details never live here: buyers
- * reach sellers only through WHY ME (COM01, SAF01).
+ * reach sellers only through WHY ME (COM01, SAF01). Photos are the `photos`
+ * media collection, changed through the Gallery service.
+ *
+ * @property-read Collection<int, Upload> $photos
+ * @property-read Collection<int, Upload> $media
  */
 #[Fillable([
     'client_id', 'seller_id', 'kind', 'category_id', 'location_id', 'title', 'description',
     'price_kobo', 'currency', 'quantity', 'fulfilment', 'service_area_ids', 'availability_note',
 ])]
 #[ObservedBy(ListingObserver::class)]
-class Listing extends Model
+class Listing extends Model implements HasPublicMedia
 {
-    use HasUlids, SoftDeletes;
+    use HasUlids, InteractsWithMedia, SoftDeletes;
 
     /**
      * @var array<string, mixed>
@@ -83,16 +93,46 @@ class Listing extends Model
     }
 
     /**
-     * The gallery, in display order. Change it through ListingPhotos, not directly.
+     * The seller's profiles (business and/or provider). Use sellerProfile().
      *
-     * @return BelongsToMany<Upload, $this>
+     * @return HasMany<Profile, $this>
      */
-    public function photos(): BelongsToMany
+    public function sellerProfiles(): HasMany
     {
-        return $this->belongsToMany(Upload::class, 'listing_media')
-            ->withPivot('position')
-            ->withTimestamps()
-            ->orderByPivot('position');
+        return $this->hasMany(Profile::class, 'user_id', 'seller_id');
+    }
+
+    /**
+     * The seller's published profile for this kind of listing: their business
+     * for a product, their provider page for a service.
+     */
+    public function sellerProfile(): ?Profile
+    {
+        return $this->sellerProfiles->first(
+            fn (Profile $p) => $p->kind->listingKind() === $this->kind && $p->status === ProfileStatus::Published,
+        );
+    }
+
+    /**
+     * Admin-verified documents for this kind of selling (TRU01).
+     */
+    public function sellerIsVerified(): bool
+    {
+        $capability = $this->kind->requiredCapability();
+
+        return $this->seller?->capabilities->contains(
+            fn (UserCapability $c) => $c->capability === $capability && $c->verification_state === VerificationState::Verified,
+        ) ?? false;
+    }
+
+    public function mediaOwnerId(): string
+    {
+        return $this->seller_id;
+    }
+
+    public function mediaIsPublic(): bool
+    {
+        return $this->status === ListingStatus::Published && ! $this->trashed();
     }
 
     /**

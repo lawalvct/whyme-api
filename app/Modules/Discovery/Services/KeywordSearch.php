@@ -2,15 +2,15 @@
 
 namespace App\Modules\Discovery\Services;
 
-use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Discovery\Support\SearchQuery;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
- * Keyword search over published listings with MySQL FULLTEXT in boolean mode
- * (docs/01 §10). Words match by prefix ("plumb" finds "plumber"); every unit
- * of the query must match, through the word or one of its synonyms; results
- * are ordered by relevance.
+ * Keyword search over a table's `search_text` column (listings, profiles) with
+ * MySQL FULLTEXT in boolean mode (docs/01 §10). Words match by prefix ("plumb"
+ * finds "plumber"); every unit of the query must match, through the word or one
+ * of its synonyms; results are ordered by relevance.
  *
  * Words shorter than the server's full-text minimum ("ac", "tv" when MySQL runs
  * with the default of 3) aren't in the index, so they're matched as whole words
@@ -19,13 +19,17 @@ use Illuminate\Database\Eloquent\Builder;
  * Laravel Scout isn't used yet: this is the same MySQL query without the extra
  * layer. Scout's Meilisearch driver replaces this class if search outgrows MySQL.
  */
-class ListingSearch
+class KeywordSearch
 {
     /**
-     * @param  Builder<Listing>  $query
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
      */
     public function apply(Builder $query, SearchQuery $search): void
     {
+        $table = $query->getModel()->getTable();
+        $column = "{$table}.search_text";
         $minimum = (int) config('whyme.search.min_token_size', 3);
         $required = [];
         $scored = [];
@@ -50,22 +54,22 @@ class ListingSearch
                 continue;
             }
 
-            $query->where(function (Builder $unit) use ($indexed, $short) {
+            $query->where(function (Builder $unit) use ($column, $indexed, $short) {
                 // Terms are letters and digits only (Synonyms::normalise), so they're safe here.
-                $unit->whereRaw('listings.search_text REGEXP ?', ['\\b('.implode('|', $short).')\\b']);
+                $unit->whereRaw("{$column} REGEXP ?", ['\\b('.implode('|', $short).')\\b']);
                 if ($indexed !== []) {
-                    $unit->orWhereFullText('listings.search_text', implode(' ', $indexed), ['mode' => 'boolean']);
+                    $unit->orWhereFullText($column, implode(' ', $indexed), ['mode' => 'boolean']);
                 }
             });
         }
 
         if ($required !== []) {
-            $query->whereFullText('listings.search_text', implode(' ', $required), ['mode' => 'boolean']);
+            $query->whereFullText($column, implode(' ', $required), ['mode' => 'boolean']);
         }
 
         if ($scored !== []) {
-            $query->select('listings.*')
-                ->selectRaw('MATCH(listings.search_text) AGAINST (? IN BOOLEAN MODE) AS relevance', [implode(' ', $scored)])
+            $query->select("{$table}.*")
+                ->selectRaw("MATCH({$column}) AGAINST (? IN BOOLEAN MODE) AS relevance", [implode(' ', $scored)])
                 ->orderByDesc('relevance');
         }
     }

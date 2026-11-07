@@ -4,8 +4,9 @@ namespace App\Modules\Catalogue\Actions;
 
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Models\Listing;
-use App\Modules\Catalogue\Services\ListingPhotos;
+use App\Modules\Catalogue\Support\PhotoLimits;
 use App\Modules\Identity\Models\User;
+use App\Modules\Media\Services\Gallery;
 use App\Modules\Platform\Exceptions\ApiException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
@@ -17,7 +18,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CreateListing
 {
-    public function __construct(private readonly ListingPhotos $photos) {}
+    public function __construct(
+        private readonly Gallery $photos,
+        private readonly PhotoLimits $limits,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  validated StoreListingRequest input
@@ -46,7 +50,7 @@ class CreateListing
             }
 
             if (! empty($data['photo_ids'])) {
-                $this->photos->replace($listing, $data['photo_ids']);
+                $this->photos->replace($listing, 'photos', $data['photo_ids'], $this->limits->listing(), 'photo_ids');
             }
 
             return $listing;

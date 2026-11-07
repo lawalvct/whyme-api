@@ -25,6 +25,25 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 class AdminPanelProvider extends PanelProvider
 {
+    /**
+     * Filament puts a dark colour like the brand green at shade 700, but fills
+     * buttons with 600 (white text) or 400 (dark text). Moving the generated
+     * palette one step lighter makes 600 exactly the brand green.
+     *
+     * @return array<int, string>
+     */
+    private static function paletteWithShade600(string $hex): array
+    {
+        $generated = Color::hex($hex);
+        $shades = array_keys($generated);
+        $shifted = [];
+        foreach ($shades as $i => $shade) {
+            $shifted[$shade] = $generated[$shades[min($i + 1, count($shades) - 1)]];
+        }
+
+        return $shifted;
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -38,8 +57,13 @@ class AdminPanelProvider extends PanelProvider
                 isRequired: config('whyme.admin.mfa_required'),
             )
             ->brandName('WHY ME Admin')
+            ->brandLogo(asset('brand/whyme-logo-full.png'))
+            ->brandLogoHeight('2rem')
+            ->favicon(asset('brand/favicon.png'))
+            // Brand colours from the logo, the same values as @whyme/tokens.
             ->colors([
-                'primary' => Color::Emerald,
+                'primary' => self::paletteWithShade600('#027F45'),
+                'warning' => Color::hex('#E7A33A'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

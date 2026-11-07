@@ -19,6 +19,7 @@ class SettingSeeder extends Seeder
             'listings.cap.basic.product' => [5, true, 'Active product listings on the free Vendor Basic plan (PRD §12).'],
             'listings.cap.basic.service' => [3, true, 'Active service listings on the free Service Provider Basic plan (PRD §12).'],
             'listings.max_photos.basic' => [5, true, 'Photos per listing on the free plans (MON01, DEC12: proposed, owner to confirm).'],
+            'profiles.max_photos.basic' => [8, true, 'Shop or work photos on a free business or provider profile (MON01, DEC12: proposed, owner to confirm).'],
         ];
 
         foreach ($settings as $key => [$value, $isPublic, $description]) {

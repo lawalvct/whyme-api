@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Discovery\DiscoveryServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
@@ -12,6 +13,7 @@ return [
     PlatformServiceProvider::class,
     IdentityServiceProvider::class,
     MediaServiceProvider::class,
+    CatalogueServiceProvider::class,
     DiscoveryServiceProvider::class,
     AdminPanelProvider::class,
 ];

@@ -4,6 +4,7 @@ namespace Tests\Feature\Discovery;
 
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Models\Profile;
 use App\Modules\Discovery\Models\SearchMiss;
 use App\Modules\Discovery\Models\SearchSynonym;
 use App\Modules\Discovery\Services\Synonyms;
@@ -165,6 +166,27 @@ class SearchApiTest extends TestCase
      * @param  array<string, mixed>  $filters
      * @return list<string>
      */
+    public function test_profiles_are_found_by_trade_and_area(): void
+    {
+        $electrician = Category::where('slug', 'electrician')->firstOrFail();
+        $profile = new Profile([
+            'user_id' => $this->seller->id, 'kind' => 'provider', 'display_name' => 'Emeka Power Works',
+            'category_id' => $electrician->id, 'location_id' => $this->warri->id,
+            'about' => 'Wiring, inverters and fault finding.',
+        ]);
+        $profile->status = 'published';
+        $profile->published_at = now();
+        $profile->refreshSearchText();
+        $profile->save();
+
+        $this->getJson('/api/v1/search/profiles?q=electrician+warri&kind=provider')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $profile->id)
+            ->assertJsonPath('categories.0.slug', 'electrician');
+        $this->getJson('/api/v1/search/profiles?q=inverter')->assertOk()->assertJsonPath('data.0.id', $profile->id);
+        $this->getJson('/api/v1/search/profiles?q=electrician&kind=business')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     private function ids(string $q, array $filters = []): array
     {
         return $this->getJson('/api/v1/search/listings?'.http_build_query(['q' => $q, ...$filters]))

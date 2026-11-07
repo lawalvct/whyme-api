@@ -5,8 +5,8 @@ namespace App\Modules\Catalogue\Actions;
 use App\Modules\Catalogue\Actions\Concerns\LocksListings;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
-use App\Modules\Catalogue\Services\ListingPhotos;
 use App\Modules\Identity\Models\Admin;
+use App\Modules\Media\Services\Gallery;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ class ModerateListing
 {
     use LocksListings;
 
-    public function __construct(private readonly ListingPhotos $photos) {}
+    public function __construct(private readonly Gallery $photos) {}
 
     public function approve(Listing $listing, Admin $moderator): Listing
     {
