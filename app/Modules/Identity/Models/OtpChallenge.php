@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A one-time code sent by SMS. Only an HMAC of the code is stored.
+ * A one-time code sent by SMS, or by email when the person chose that at sign-up
+ * (`channel`, `email`). Only an HMAC of the code is stored.
  */
-#[Fillable(['phone', 'purpose', 'code_hash', 'attempts', 'expires_at', 'consumed_at', 'ip'])]
+#[Fillable(['phone', 'purpose', 'channel', 'email', 'code_hash', 'attempts', 'expires_at', 'consumed_at', 'ip'])]
 class OtpChallenge extends Model
 {
     use HasUlids, MassPrunable;

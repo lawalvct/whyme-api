@@ -15,7 +15,7 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'version' => ['required', 'integer', 'min:1'],
-            'name' => ['sometimes', 'string', 'min:2', 'max:120'],
+            ...NameRules::rules(required: false),
             'locale' => ['sometimes', 'string', Rule::in(app(Languages::class)->enabledCodes())],
         ];
     }

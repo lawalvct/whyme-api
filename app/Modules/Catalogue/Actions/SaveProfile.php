@@ -55,6 +55,10 @@ class SaveProfile
             if ($creating) {
                 $profile = new Profile(['user_id' => $user->getKey(), 'kind' => $kind]);
             } else {
+                // While a moderator is checking it, it can't change under them or be sent again.
+                if ($profile->status === ProfileStatus::PendingReview) {
+                    throw $this->conflict($profile, 'in_review');
+                }
                 $this->assertVersion($profile, isset($data['version']) ? (int) $data['version'] : null);
             }
 

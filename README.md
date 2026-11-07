@@ -26,13 +26,33 @@ php artisan serve            # API at http://localhost:8000/api/v1, staff consol
 
 With `SMS_DRIVER=log`, OTP codes are written to `storage/logs/laravel.log`.
 
+### Local test accounts
+
+`php artisan migrate:fresh --seed` (local environment only) recreates these accounts, all with password `12345678`:
+
+| Phone | Who | For testing |
+|---|---|---|
+| 08132712715 | Lawal (owner) | Phone and email confirmed, selling and services on: the seller centre opens straight away |
+| 08000000201 | Bisi Buyer | Phone confirmed, nothing turned on: "Start selling", buying |
+| 08000000202 | Ezinne Okeke | Signed up by email, phone not confirmed: the "Confirm your phone number" step |
+
+The seeder is `database/seeders/LocalTestUsersSeeder.php`. For the demo sellers with listings and photos (password `password`), also run:
+
+```bash
+php artisan db:seed --class=DemoCatalogueSeeder
+```
+
 ## Everyday commands
 
 ```bash
 php artisan test                         # feature tests (MySQL whyme_testing)
 php artisan scramble:export --path=api.json   # after API changes, then `pnpm api:generate` in whyme-apps
 php artisan model:prune                  # schedule daily: old idempotency keys and OTPs
+php artisan telescope:prune              # clear old Telescope entries (local only)
 ```
+
+Telescope (requests, queries, jobs, mail, exceptions) is at http://localhost:8000/telescope.
+It's a dev dependency and loads only when `APP_ENV=local`; production uses Sentry and Pulse.
 
 ## Rules
 

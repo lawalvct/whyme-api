@@ -28,7 +28,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'first_name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
             'phone' => '+234803'.fake()->unique()->numerify('#######'),
             'phone_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
@@ -36,6 +37,16 @@ class UserFactory extends Factory
             'status' => UserStatus::Active,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /** Signed up with a code by email: the email is confirmed, the phone not yet. */
+    public function unverifiedPhone(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'phone_verified_at' => null,
+            'email' => fake()->unique()->safeEmail(),
+            'email_verified_at' => now(),
+        ]);
     }
 
     public function suspended(): static

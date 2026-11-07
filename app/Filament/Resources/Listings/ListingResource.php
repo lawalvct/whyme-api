@@ -110,7 +110,7 @@ class ListingResource extends Resource
                     ->limitedRemainingText(),
                 TextColumn::make('title')->searchable()->limit(40),
                 TextColumn::make('kind')->badge(),
-                TextColumn::make('seller.name')->label('Seller')->searchable(),
+                TextColumn::make('seller.name')->label('Seller')->searchable(['first_name', 'last_name']),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('moderation_flags')->label('Flags')->badge()->color('warning')->placeholder('-'),
                 TextColumn::make('submitted_at')->label('Submitted')->since()->sortable(),

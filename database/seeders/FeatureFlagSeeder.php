@@ -20,6 +20,7 @@ class FeatureFlagSeeder extends Seeder
             'ai_moderation_enabled' => [false, false, 'Send borderline messages to the AI moderation assist (docs/05 #1).'],
             'listings_require_review' => [true, true, 'New and edited listings wait for a moderator before going live (LST06). The owner may switch this off.'],
             'profiles_require_review' => [true, true, 'New and edited business and provider profiles wait for a moderator before going live (SAF06).'],
+            'signup_email_otp_enabled' => [true, true, 'Let people get their sign-up code by email instead of SMS (the phone number is still required). Accounts confirmed only by email also get sign-in and reset codes by email while this is on.'],
         ];
 
         foreach ($flags as $key => [$enabled, $isPublic, $description]) {

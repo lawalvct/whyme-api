@@ -66,7 +66,7 @@ class PublicListingResource extends JsonResource
             'seller' => [
                 'id' => $this->seller_id,
                 // The business or trade name when they have a published profile.
-                'name' => $profile?->display_name ?? $this->seller?->name,
+                'name' => $profile?->display_name ?? $this->seller?->publicName(),
                 'profile_id' => $profile?->id,
                 'verified' => $this->sellerIsVerified(),
             ],

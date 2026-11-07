@@ -39,7 +39,7 @@ class SearchApiTest extends TestCase
         $this->seed([LanguageSeeder::class, TaxonomySeeder::class, FeatureFlagSeeder::class, SettingSeeder::class]);
         TaxonomySnapshot::forget();
         Synonyms::forget();
-        $this->seller = User::factory()->create(['name' => 'Ada Stores']);
+        $this->seller = User::factory()->create(['first_name' => 'Ada', 'last_name' => 'Stores']);
         $this->warri = Location::where('slug', 'warri-south')->firstOrFail();
         $this->asaba = Location::where('slug', 'oshimili-south')->firstOrFail();
     }
@@ -58,6 +58,8 @@ class SearchApiTest extends TestCase
 
         $this->assertSame([$id], $this->ids('SMART'));
         $this->assertSame([$id], $this->ids('tecno spark'));
+        // A seller without a business or provider page shows as first name and last initial.
+        $this->getJson('/api/v1/search/listings?q=tecno')->assertJsonPath('data.0.seller.name', 'Ada S.');
 
         $oku = $this->listing('Ọkụ eletrik', 'Ìhè maka ụlọ.');
         $this->assertSame([$oku], $this->ids('oku'));

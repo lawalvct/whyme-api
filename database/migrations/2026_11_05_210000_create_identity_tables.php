@@ -29,6 +29,9 @@ return new class extends Migration
             $table->ulid('id')->primary();
             $table->string('phone', 20);
             $table->string('purpose', 30);
+            // sms, or email when the person chose a sign-up code by email.
+            $table->string('channel', 10)->default('sms');
+            $table->string('email')->nullable();
             $table->char('code_hash', 64);
             $table->unsignedTinyInteger('attempts')->default(0);
             $table->timestamp('expires_at');

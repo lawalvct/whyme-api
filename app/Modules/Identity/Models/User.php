@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,8 +19,10 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * One account per person across web, Android and iOS (ACC01).
+ *
+ * @property-read string $name first and last name, for staff screens
  */
-#[Fillable(['name', 'phone', 'email', 'password', 'locale'])]
+#[Fillable(['first_name', 'last_name', 'phone', 'email', 'password', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -37,6 +40,20 @@ class User extends Authenticatable
         'version' => 1,
     ];
 
+    /** The full name, for staff screens. Users see only their first name in the header. */
+    protected function name(): Attribute
+    {
+        return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name));
+    }
+
+    /** "Ada O.": how buyers see a seller who hasn't set up a business or provider page. */
+    public function publicName(): string
+    {
+        $initial = mb_substr(trim((string) $this->last_name), 0, 1);
+
+        return trim($this->first_name.($initial !== '' ? ' '.mb_strtoupper($initial).'.' : ''));
+    }
+
     protected static function newFactory(): UserFactory
     {
         return UserFactory::new();
@@ -51,6 +68,7 @@ class User extends Authenticatable
     {
         return [
             'phone_verified_at' => 'datetime',
+            'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,

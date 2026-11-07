@@ -18,7 +18,7 @@ class UsersTable
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('name')
-                    ->searchable(),
+                    ->searchable(['first_name', 'last_name']),
                 TextColumn::make('phone')
                     ->searchable(),
                 TextColumn::make('status')

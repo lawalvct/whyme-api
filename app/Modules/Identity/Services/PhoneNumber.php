@@ -38,4 +38,12 @@ final class PhoneNumber
 
         return $util->format($number, PhoneNumberFormat::E164);
     }
+
+    /** +23480******04: enough to tell numbers apart in logs without storing them whole. */
+    public static function mask(string $e164): string
+    {
+        $length = strlen($e164);
+
+        return $length <= 8 ? str_repeat('*', $length) : substr($e164, 0, 6).str_repeat('*', $length - 8).substr($e164, -2);
+    }
 }

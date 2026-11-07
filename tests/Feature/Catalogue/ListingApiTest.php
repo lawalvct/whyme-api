@@ -92,6 +92,25 @@ class ListingApiTest extends TestCase
             ->assertJsonMissingPath('data.moderation_flags');
     }
 
+    public function test_a_listing_in_review_cannot_be_changed_or_sent_again(): void
+    {
+        $this->actingAsSeller();
+        $id = $this->createProduct()->json('data.id');
+        $this->submit($id, 1)->assertOk()->assertJsonPath('data.status', 'pending_review');
+
+        $this->patchJson("/api/v1/me/listings/{$id}", ['version' => 2, 'title' => 'Tecno Spark 20 Pro'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'in_review')
+            ->assertJsonPath('data.status', 'pending_review')
+            ->assertJsonPath('data.title', 'Tecno Spark 20');
+        $this->submit($id, 2)->assertStatus(409)->assertJsonPath('code', 'invalid_transition');
+        $this->assertSame(2, Listing::findOrFail($id)->version);
+
+        // Once a moderator has looked at it, the owner can edit again.
+        app(ModerateListing::class)->approve(Listing::findOrFail($id), $this->moderator());
+        $this->patchJson("/api/v1/me/listings/{$id}", ['version' => Listing::findOrFail($id)->version, 'quantity' => 3])->assertOk();
+    }
+
     public function test_with_review_off_a_clean_listing_publishes_at_once(): void
     {
         app(Features::class)->set('listings_require_review', false);
@@ -154,13 +173,14 @@ class ListingApiTest extends TestCase
     {
         $this->actingAsSeller();
         $id = $this->createProduct()->json('data.id');
-        $this->submit($id, 1)->assertOk();
+        // Another device edits the draft first.
+        $this->patchJson("/api/v1/me/listings/{$id}", ['version' => 1, 'title' => 'Tecno Spark 20, black'])->assertOk();
 
         $this->patchJson("/api/v1/me/listings/{$id}", ['version' => 1, 'title' => 'Offline edit'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'conflict')
             ->assertJsonPath('data.version', 2)
-            ->assertJsonPath('data.title', 'Tecno Spark 20');
+            ->assertJsonPath('data.title', 'Tecno Spark 20, black');
     }
 
     public function test_editing_a_published_listing_sends_it_back_to_review(): void

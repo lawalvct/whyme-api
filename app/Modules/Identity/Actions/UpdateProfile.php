@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class UpdateProfile
 {
     /**
-     * @param  array{version: int, name?: string, locale?: string}  $data
+     * @param  array{version: int, first_name?: string, last_name?: string, locale?: string}  $data
      */
     public function handle(User $user, array $data): User
     {
@@ -28,7 +28,7 @@ class UpdateProfile
                 throw new ApiException('conflict', 409, data: ['data' => UserResource::make($fresh->load('capabilities'))->resolve()]);
             }
 
-            $changes = Arr::only($data, ['name', 'locale']);
+            $changes = Arr::only($data, ['first_name', 'last_name', 'locale']);
             $old = Arr::only($fresh->getAttributes(), array_keys($changes));
 
             $fresh->fill($changes);

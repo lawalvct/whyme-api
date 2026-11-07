@@ -63,6 +63,61 @@
                 }
             }
         },
+        "/v1/auth/otp/verify": {
+            "post": {
+                "operationId": "auth.otp.verify",
+                "summary": "Confirm a sign-up code before asking for name and password. Returns a\none-time `registration_token` (30 minutes) to send with POST /auth/register",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyOtpRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "registration_token": {
+                                                    "type": "string"
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "const": 1800
+                                                }
+                                            },
+                                            "required": [
+                                                "registration_token",
+                                                "expires_in"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/auth/register": {
             "post": {
                 "operationId": "auth.register",
@@ -202,12 +257,31 @@
                                                 "otp_required": {
                                                     "type": "boolean"
                                                 },
+                                                "channel": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "sms",
+                                                                "email"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "sent_to": {
+                                                    "type": "string"
+                                                },
                                                 "expires_in": {
                                                     "type": "string"
                                                 }
                                             },
                                             "required": [
                                                 "otp_required",
+                                                "channel",
+                                                "sent_to",
                                                 "expires_in"
                                             ]
                                         }
@@ -1202,6 +1276,109 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/code": {
+            "post": {
+                "operationId": "me.phone.code",
+                "summary": "Text a 6-digit code to the account's phone. 409 `phone_already_verified` when there's nothing to do",
+                "tags": [
+                    "PhoneVerification"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sent_to": {
+                                                    "type": "string"
+                                                },
+                                                "expires_in": {
+                                                    "type": "string"
+                                                },
+                                                "resend_in": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "sent_to",
+                                                "expires_in",
+                                                "resend_in"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/verify": {
+            "post": {
+                "operationId": "me.phone.verify",
+                "summary": "Confirm the code. Returns the account with `phone_verified_at` set",
+                "tags": [
+                    "PhoneVerification"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmPhoneRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "capabilities"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2306,6 +2483,44 @@
                 }
             }
         },
+        "/v1/terms/{type}": {
+            "get": {
+                "operationId": "terms.show",
+                "tags": [
+                    "Terms"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TermsResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TermsResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/uploads": {
             "post": {
                 "operationId": "uploads.store",
@@ -2515,6 +2730,18 @@
                 ],
                 "title": "CapabilityResource"
             },
+            "ConfirmPhoneRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "ConfirmPhoneRequest"
+            },
             "DevicePlatform": {
                 "type": "string",
                 "enum": [
@@ -2616,15 +2843,6 @@
                     "device"
                 ],
                 "title": "LoginRequest"
-            },
-            "OtpPurpose": {
-                "type": "string",
-                "enum": [
-                    "register",
-                    "reset_password",
-                    "new_device"
-                ],
-                "title": "OtpPurpose"
             },
             "OwnerListingResource": {
                 "type": "object",
@@ -3529,10 +3747,15 @@
             "RegisterRequest": {
                 "type": "object",
                 "properties": {
-                    "name": {
+                    "first_name": {
                         "type": "string",
-                        "minLength": 2,
-                        "maxLength": 120
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
                     },
                     "phone": {
                         "type": "string",
@@ -3543,8 +3766,20 @@
                         "minLength": 8,
                         "maxLength": 128
                     },
+                    "registration_token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The pass from POST /auth/otp/verify (sign-up in steps), or the code itself in one go.",
+                        "minLength": 64,
+                        "maxLength": 64
+                    },
                     "code": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "device": {
                         "type": "object",
@@ -3579,23 +3814,45 @@
                     }
                 },
                 "required": [
-                    "name",
+                    "first_name",
+                    "last_name",
                     "phone",
                     "password",
-                    "code",
                     "device"
                 ],
                 "title": "RegisterRequest"
             },
             "RequestOtpRequest": {
                 "type": "object",
+                "description": "`channel: email` (with `email`) sends a sign-up code by email instead of SMS.\nThe phone number is still required. Recovery and new-device codes choose\ntheir channel from the account, so `email` is only for sign-up.",
                 "properties": {
                     "phone": {
                         "type": "string",
                         "pattern": "^\\+234\\d{10}$"
                     },
                     "purpose": {
-                        "$ref": "#/components/schemas/OtpPurpose"
+                        "type": "string",
+                        "enum": [
+                            "register",
+                            "reset_password",
+                            "new_device"
+                        ]
+                    },
+                    "channel": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "sms",
+                            "email",
+                            null
+                        ]
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 191
                     }
                 },
                 "required": [
@@ -3854,6 +4111,45 @@
                 ],
                 "title": "StoreUploadRequest"
             },
+            "TermsResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "locale": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "body": {
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "version",
+                    "locale",
+                    "title",
+                    "body",
+                    "published_at"
+                ],
+                "title": "TermsResource"
+            },
             "UpdateListingRequest": {
                 "type": "object",
                 "properties": {
@@ -3945,10 +4241,15 @@
                         "type": "integer",
                         "minimum": 1
                     },
-                    "name": {
+                    "first_name": {
                         "type": "string",
-                        "minLength": 2,
-                        "maxLength": 120
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
                     },
                     "locale": {
                         "type": "string",
@@ -4071,6 +4372,12 @@
                     "id": {
                         "type": "string"
                     },
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "last_name": {
+                        "type": "string"
+                    },
                     "name": {
                         "type": "string"
                     },
@@ -4102,6 +4409,12 @@
                             "null"
                         ]
                     },
+                    "email_verified_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "capabilities": {
                         "type": "array",
                         "items": {
@@ -4117,6 +4430,8 @@
                 },
                 "required": [
                     "id",
+                    "first_name",
+                    "last_name",
                     "name",
                     "phone",
                     "email",
@@ -4124,9 +4439,35 @@
                     "status",
                     "version",
                     "phone_verified_at",
+                    "email_verified_at",
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "VerifyOtpRequest": {
+                "type": "object",
+                "description": "Confirms a sign-up code before the name and password step.",
+                "properties": {
+                    "phone": {
+                        "type": "string",
+                        "pattern": "^\\+234\\d{10}$"
+                    },
+                    "purpose": {
+                        "type": "string",
+                        "enum": [
+                            "register"
+                        ]
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "phone",
+                    "purpose",
+                    "code"
+                ],
+                "title": "VerifyOtpRequest"
             }
         },
         "responses": {

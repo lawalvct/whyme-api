@@ -9,6 +9,11 @@ return [
         'ttl_seconds' => (int) env('OTP_TTL_SECONDS', 300),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
         'resend_cooldown_seconds' => (int) env('OTP_RESEND_COOLDOWN_SECONDS', 60),
+        // TEMPORARY, until Termii's sender ID is approved: a fixed code (e.g. 000000) that
+        // sign-up and new-device sign-in accept in place of the SMS code. Empty = off.
+        // Never accepted for password reset: it would let anyone take over any account
+        // knowing only the phone number. Remove before launch (whyme:sms-check warns).
+        'bypass_code' => env('OTP_BYPASS_CODE'),
     ],
 
     'sms' => [

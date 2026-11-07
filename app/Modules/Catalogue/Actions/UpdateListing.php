@@ -44,6 +44,10 @@ class UpdateListing
     {
         return DB::transaction(function () use ($listing, $data) {
             $fresh = $this->lockFresh($listing);
+            // While a moderator is checking it, it can't change under them or be sent again.
+            if ($fresh->status === ListingStatus::PendingReview) {
+                throw $this->conflict($fresh, 'in_review');
+            }
             $this->assertVersion($fresh, (int) $data['version']);
 
             $changes = Arr::only($data, self::EDITABLE);

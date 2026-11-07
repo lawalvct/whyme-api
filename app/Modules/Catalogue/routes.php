@@ -5,6 +5,7 @@ use App\Modules\Catalogue\Http\Controllers\OwnerProfileController;
 use App\Modules\Catalogue\Http\Controllers\PublicListingController;
 use App\Modules\Catalogue\Http\Controllers\PublicProfileController;
 use App\Modules\Identity\Http\Middleware\EnsureAccountActive;
+use App\Modules\Identity\Http\Middleware\EnsurePhoneVerified;
 use Illuminate\Support\Facades\Route;
 
 // Guest browsing: published listings only (UX05).
@@ -14,7 +15,8 @@ Route::prefix('listings')->name('listings.')->group(function () {
 });
 
 // The seller's own listings. Writes go through the offline outbox with an Idempotency-Key.
-Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me/listings')->name('me.listings.')->group(function () {
+// Like everything in the seller centre, they need a phone confirmed by SMS.
+Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePhoneVerified::class])->prefix('me/listings')->name('me.listings.')->group(function () {
     Route::get('/', [OwnerListingController::class, 'index'])->name('index');
     Route::post('/', [OwnerListingController::class, 'store'])->name('store');
     Route::get('{listing}', [OwnerListingController::class, 'show'])->name('show');
@@ -33,7 +35,7 @@ Route::prefix('profiles')->name('profiles.')->group(function () {
 });
 
 // The user's own profiles, one per kind: business, provider.
-Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me/profiles')->name('me.profiles.')->where(['kind' => 'business|provider'])->group(function () {
+Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePhoneVerified::class])->prefix('me/profiles')->name('me.profiles.')->where(['kind' => 'business|provider'])->group(function () {
     Route::get('/', [OwnerProfileController::class, 'index'])->name('index');
     Route::get('{kind}', [OwnerProfileController::class, 'show'])->name('show');
     Route::put('{kind}', [OwnerProfileController::class, 'save'])->name('save');

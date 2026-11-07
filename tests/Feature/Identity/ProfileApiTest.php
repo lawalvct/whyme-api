@@ -23,8 +23,10 @@ class ProfileApiTest extends TestCase
     {
         Sanctum::actingAs(User::factory()->create());
 
-        $this->patchJson('/api/v1/me', ['version' => 1, 'name' => 'Chidi Okafor', 'locale' => 'ig'])
+        $this->patchJson('/api/v1/me', ['version' => 1, 'first_name' => 'Chidi', 'last_name' => 'Okafor', 'locale' => 'ig'])
             ->assertOk()
+            ->assertJsonPath('data.first_name', 'Chidi')
+            ->assertJsonPath('data.last_name', 'Okafor')
             ->assertJsonPath('data.name', 'Chidi Okafor')
             ->assertJsonPath('data.locale', 'ig')
             ->assertJsonPath('data.version', 2);
@@ -32,11 +34,11 @@ class ProfileApiTest extends TestCase
 
     public function test_a_stale_edit_gets_a_conflict_with_the_current_record(): void
     {
-        $user = User::factory()->create(['name' => 'Name from the other device']);
+        $user = User::factory()->create(['first_name' => 'Name from', 'last_name' => 'the other device']);
         $user->forceFill(['version' => 2])->save();
         Sanctum::actingAs($user);
 
-        $this->patchJson('/api/v1/me', ['version' => 1, 'name' => 'Stale offline edit'])
+        $this->patchJson('/api/v1/me', ['version' => 1, 'first_name' => 'Stale offline edit'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'conflict')
             ->assertJsonPath('data.version', 2)
@@ -71,5 +73,29 @@ class ProfileApiTest extends TestCase
             ->assertJsonPath('data.verification_state', 'unverified');
 
         $this->assertDatabaseHas('terms_acceptances', ['terms_version_id' => $terms->id, 'locale' => 'ig']);
+    }
+
+    public function test_the_current_terms_are_shown_in_the_readers_language_or_english(): void
+    {
+        $old = ['type' => TermsVersion::TYPE_SELLER, 'locale' => 'en', 'title' => 'Seller terms', 'body' => 'Old'];
+        TermsVersion::create([...$old, 'version' => '1.0', 'published_at' => now()->subMonth()]);
+        $current = TermsVersion::create([...$old, 'version' => '1.1', 'body' => 'Current', 'published_at' => now()->subDay()]);
+        TermsVersion::create([...$old, 'version' => '2.0', 'body' => 'Not yet', 'published_at' => now()->addWeek()]);
+
+        $this->getJson('/api/v1/terms/seller')
+            ->assertOk()
+            ->assertJsonPath('data.id', $current->id)
+            ->assertJsonPath('data.version', '1.1');
+
+        // No Igbo translation published yet: Igbo readers get the English text.
+        $this->getJson('/api/v1/terms/seller', ['Accept-Language' => 'ig'])
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'en');
+
+        $igbo = TermsVersion::create([...$old, 'version' => '1.1', 'locale' => 'ig', 'body' => 'Igbo', 'published_at' => now()->subDay()]);
+        $this->getJson('/api/v1/terms/seller', ['Accept-Language' => 'ig'])->assertJsonPath('data.id', $igbo->id);
+
+        $this->getJson('/api/v1/terms/platform')->assertNotFound();
+        $this->getJson('/api/v1/terms/cookies')->assertNotFound();
     }
 }

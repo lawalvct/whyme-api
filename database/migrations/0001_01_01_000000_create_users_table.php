@@ -14,10 +14,14 @@ return new class extends Migration
         // One account per person across web, Android and iOS (ACC01). Phone is the login.
         Schema::create('users', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->string('name');
+            // The header shows only the first name; buyers see "First L." when a seller has no page.
+            $table->string('first_name', 60);
+            $table->string('last_name', 60);
             $table->string('phone', 20)->unique();
             $table->timestamp('phone_verified_at')->nullable();
             $table->string('email')->nullable()->unique();
+            // Set when a code sent by email confirmed it (sign-up by email).
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->string('locale', 8)->default('en');
             $table->string('status', 20)->default('active');

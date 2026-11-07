@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class Features
 {
-    private const CACHE_KEY = 'platform:features';
+    public const CACHE_KEY = 'platform:features';
 
     public function enabled(string $key): bool
     {
@@ -21,7 +21,6 @@ class Features
     public function set(string $key, bool $enabled): void
     {
         FeatureFlag::updateOrCreate(['key' => $key], ['enabled' => $enabled]);
-        Cache::forget(self::CACHE_KEY);
     }
 
     /**

@@ -11,8 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Phone + password. A device the account hasn't used before also needs an SMS
- * code (docs/01 §11), which keeps OTP costs to the cases that matter.
+ * Phone + password. A device the account hasn't used before also needs a code
+ * (docs/01 §11), which keeps OTP costs to the cases that matter. It goes by SMS,
+ * or by email for accounts confirmed only by email.
  */
 class LoginUser
 {
@@ -23,7 +24,7 @@ class LoginUser
 
     /**
      * @param  array{phone: string, password: string, code?: ?string, device: array{id: string, platform: string}}  $data
-     * @return array{user: User, token: ?string}|array{otp_required: true}
+     * @return array{user: User, token: ?string}|array{otp_required: true, channel: 'sms'|'email', sent_to: string}
      */
     public function handle(array $data, Request $request): array
     {
@@ -43,9 +44,7 @@ class LoginUser
 
         if ($isNewDevice) {
             if (empty($data['code'])) {
-                $this->otp->send($user->phone, OtpPurpose::NewDevice, $request->ip(), $user->locale);
-
-                return ['otp_required' => true];
+                return ['otp_required' => true, ...$this->otp->sendToAccount($user, OtpPurpose::NewDevice, $request->ip())];
             }
 
             $this->otp->verify($user->phone, OtpPurpose::NewDevice, $data['code']);

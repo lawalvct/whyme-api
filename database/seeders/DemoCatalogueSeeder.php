@@ -33,7 +33,7 @@ class DemoCatalogueSeeder extends Seeder
 {
     private const SELLERS = [
         [
-            'name' => 'Ada Okafor', 'phone' => '+2348000000101', 'capabilities' => ['vendor'],
+            'first_name' => 'Ada', 'last_name' => 'Okafor', 'phone' => '+2348000000101', 'capabilities' => ['vendor'],
             'profile' => ['kind' => 'business', 'display_name' => 'Ada Phones & Gadgets', 'category' => 'phones-gadgets', 'location' => 'warri-south',
                 'about' => 'Original phones, chargers and accessories. Every phone is tested in front of you before you pay.',
                 'opening_hours' => ['mon' => [['open' => '08:00', 'close' => '19:00']], 'tue' => [['open' => '08:00', 'close' => '19:00']], 'wed' => [['open' => '08:00', 'close' => '19:00']], 'thu' => [['open' => '08:00', 'close' => '19:00']], 'fri' => [['open' => '08:00', 'close' => '19:00']], 'sat' => [['open' => '09:00', 'close' => '17:00']], 'sun' => []]],
@@ -45,7 +45,7 @@ class DemoCatalogueSeeder extends Seeder
             ],
         ],
         [
-            'name' => 'Emeka Nwosu', 'phone' => '+2348000000102', 'capabilities' => ['provider'],
+            'first_name' => 'Emeka', 'last_name' => 'Nwosu', 'phone' => '+2348000000102', 'capabilities' => ['provider'],
             'profile' => ['kind' => 'provider', 'display_name' => 'Emeka Electricals', 'category' => 'electrician', 'location' => 'uvwie',
                 'about' => 'House wiring, fault finding, inverter and solar installation. Ten years of work across Warri and Effurun.',
                 'years_experience' => 10, 'rate_note' => 'Inspection from ₦5,000', 'availability_note' => 'Mon to Sat, 8am to 6pm'],
@@ -56,7 +56,7 @@ class DemoCatalogueSeeder extends Seeder
             ],
         ],
         [
-            'name' => 'Grace Edafe', 'phone' => '+2348000000103', 'capabilities' => ['provider'],
+            'first_name' => 'Grace', 'last_name' => 'Edafe', 'phone' => '+2348000000103', 'capabilities' => ['provider'],
             'profile' => ['kind' => 'provider', 'display_name' => 'Grace Hair Studio', 'category' => 'hairdresser-barber', 'location' => 'oshimili-south',
                 'about' => 'Braids, weaves, natural hair care and bridal styling in Asaba. Home service available on request.',
                 'years_experience' => 6, 'rate_note' => 'Braids from ₦8,000', 'availability_note' => 'Tue to Sun, 9am to 7pm'],
@@ -114,7 +114,7 @@ class DemoCatalogueSeeder extends Seeder
      */
     private function seedSeller(array $seller, int $index, Admin $moderator): void
     {
-        $user = User::create(['name' => $seller['name'], 'phone' => $seller['phone'], 'password' => 'password']);
+        $user = User::create(['first_name' => $seller['first_name'], 'last_name' => $seller['last_name'], 'phone' => $seller['phone'], 'password' => 'password']);
         $user->forceFill(['phone_verified_at' => now()])->save();
         foreach ($seller['capabilities'] as $capability) {
             UserCapability::create([

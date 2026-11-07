@@ -124,6 +124,23 @@ class ProfileApiTest extends TestCase
         $this->assertArrayNotHasKey('status', $public);
     }
 
+    public function test_a_profile_in_review_cannot_be_changed_or_sent_again(): void
+    {
+        $profile = $this->save('provider')->json('data');
+        $this->submit('provider', $profile['version'])->assertOk()->assertJsonPath('data.status', 'pending_review');
+        $version = Profile::findOrFail($profile['id'])->version;
+
+        $this->save('provider', ['display_name' => 'Emeka Power Works', 'version' => $version])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'in_review')
+            ->assertJsonPath('data.status', 'pending_review')
+            ->assertJsonPath('data.display_name', 'Emeka Electricals');
+        $this->submit('provider', $version)->assertStatus(409)->assertJsonPath('code', 'invalid_transition');
+
+        app(ModerateProfile::class)->approve(Profile::findOrFail($profile['id']), $this->moderator());
+        $this->save('provider', ['display_name' => 'Emeka Power Works', 'version' => Profile::findOrFail($profile['id'])->version])->assertOk();
+    }
+
     public function test_contact_details_are_refused_on_submit(): void
     {
         $profile = $this->save('provider', ['about' => 'Wiring and repairs. Call 0803 123 4567 any time of day.'])->json('data');

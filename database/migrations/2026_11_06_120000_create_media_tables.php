@@ -36,14 +36,20 @@ return new class extends Migration
             $table->index(['attached_at', 'created_at']);
         });
 
-        // A photo belongs to one listing; its order is the gallery order.
-        Schema::create('listing_media', function (Blueprint $table) {
+        // Uploads attached to something (a listing's photos, a profile's logo and
+        // photos; later jobs and chat), so every gallery follows the same rules.
+        // `attachable_type` is a morph-map alias (listing, profile); the order of
+        // `position` is the gallery order.
+        Schema::create('media_attachments', function (Blueprint $table) {
             $table->id();
-            $table->foreignUlid('listing_id')->constrained()->cascadeOnDelete();
+            $table->string('attachable_type', 40);
+            $table->ulid('attachable_id');
+            // e.g. photos, logo. An upload belongs to one place only.
+            $table->string('collection', 30)->default('photos');
             $table->foreignUlid('upload_id')->unique()->constrained()->restrictOnDelete();
             $table->unsignedTinyInteger('position')->default(0);
             $table->timestamps();
-            $table->index(['listing_id', 'position']);
+            $table->index(['attachable_type', 'attachable_id', 'collection', 'position'], 'media_attachments_owner_index');
         });
     }
 
@@ -52,7 +58,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('listing_media');
+        Schema::dropIfExists('media_attachments');
         Schema::dropIfExists('uploads');
     }
 };

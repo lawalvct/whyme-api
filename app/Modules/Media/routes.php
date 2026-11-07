@@ -1,11 +1,13 @@
 <?php
 
 use App\Modules\Identity\Http\Middleware\EnsureAccountActive;
+use App\Modules\Identity\Http\Middleware\EnsurePhoneVerified;
 use App\Modules\Media\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function () {
-    Route::post('uploads', [UploadController::class, 'store'])->middleware('throttle:uploads')->name('uploads.store');
+    // Uploading (seller photos now; chat files later) needs a phone confirmed by SMS.
+    Route::post('uploads', [UploadController::class, 'store'])->middleware(['throttle:uploads', EnsurePhoneVerified::class])->name('uploads.store');
     Route::get('me/uploads/{upload}', [UploadController::class, 'show'])->name('me.uploads.show');
 });
 

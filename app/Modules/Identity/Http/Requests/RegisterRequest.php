@@ -14,10 +14,12 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:2', 'max:120'],
+            ...NameRules::rules(required: true),
             ...$this->phoneRules(),
             'password' => ['required', 'string', 'min:8', 'max:128'],
-            'code' => ['required', 'digits:6'],
+            // The pass from POST /auth/otp/verify (sign-up in steps), or the code itself in one go.
+            'registration_token' => ['required_without:code', 'nullable', 'string', 'size:64'],
+            'code' => ['required_without:registration_token', 'nullable', 'digits:6'],
             ...$this->deviceRules(),
         ];
     }

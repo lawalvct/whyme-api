@@ -108,7 +108,7 @@ class ProfileResource extends Resource
                     ->limitedRemainingText(),
                 TextColumn::make('display_name')->label('Name')->searchable()->limit(40),
                 TextColumn::make('kind')->badge(),
-                TextColumn::make('user.name')->label('Owner')->searchable(),
+                TextColumn::make('user.name')->label('Owner')->searchable(['first_name', 'last_name']),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('moderation_flags')->label('Flags')->badge()->color('warning')->placeholder('-'),
                 TextColumn::make('submitted_at')->label('Submitted')->since()->sortable(),

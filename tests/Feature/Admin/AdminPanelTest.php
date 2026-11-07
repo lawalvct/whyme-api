@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Models\Admin;
@@ -31,12 +32,19 @@ class AdminPanelTest extends TestCase
 
     public function test_staff_with_users_view_can_list_users(): void
     {
-        $user = User::factory()->create(['name' => 'Ngozi Eze']);
+        $user = User::factory()->create(['first_name' => 'Ngozi', 'last_name' => 'Eze']);
 
         $this->actingAs($this->staff('support'), 'admin')
             ->get('/admin/users')
             ->assertOk()
             ->assertSee('Ngozi Eze');
+
+        // The name is first + last name: search looks in both columns.
+        $other = User::factory()->create(['first_name' => 'Tunde', 'last_name' => 'Bello']);
+        Livewire::test(ListUsers::class)
+            ->searchTable('Eze')
+            ->assertCanSeeTableRecords([$user])
+            ->assertCanNotSeeTableRecords([$other]);
     }
 
     public function test_staff_without_permission_are_refused(): void

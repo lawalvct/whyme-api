@@ -29,6 +29,16 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * `name` is first + last name, not a column: global search looks at the real columns.
+     *
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['first_name', 'last_name', 'phone'];
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return UserInfolist::configure($schema);
