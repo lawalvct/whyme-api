@@ -10,4 +10,5 @@ Route::prefix('v1')->group(function () {
     require app_path('Modules/Media/routes.php');
     require app_path('Modules/Catalogue/routes.php');
     require app_path('Modules/Discovery/routes.php');
+    require app_path('Modules/Messaging/routes.php');
 });

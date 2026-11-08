@@ -41,4 +41,5 @@ return [
     'phone_already_verified' => 'Your phone number is already confirmed.',
     'registration_expired' => 'Your confirmed code has expired. Please ask for a new code.',
     'in_review' => 'A moderator is checking this. You can make changes once the review is done.',
+    'cannot_message_yourself' => 'This is your own listing or page.',
 ];

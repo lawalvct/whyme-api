@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Pusher private-channel sign-in at /api/broadcasting/auth, for the cookie session and app tokens alike.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']])
     ->withMiddleware(function (Middleware $middleware): void {
         // The website signs in with Sanctum's cookie session; mobile uses bearer tokens.
         $middleware->statefulApi();

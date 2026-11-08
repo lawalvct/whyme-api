@@ -4,6 +4,7 @@ use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Discovery\DiscoveryServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
+use App\Modules\Messaging\MessagingServiceProvider;
 use App\Modules\Platform\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
@@ -15,5 +16,6 @@ return [
     MediaServiceProvider::class,
     CatalogueServiceProvider::class,
     DiscoveryServiceProvider::class,
+    MessagingServiceProvider::class,
     AdminPanelProvider::class,
 ];
