@@ -10,4 +10,7 @@ Artisan::command('inspire', function () {
 
 // Retention rules: expired OTP challenges, idempotency records, and uploads that
 // were never attached to anything (OFF05). Each model's prunable() says which rows.
+// Open payments are re-checked with the gateway (PAY07): the safety net for missed webhooks.
+Schedule::command('whyme:payments-reconcile')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+
 Schedule::command('model:prune')->dailyAt('03:15')->onOneServer()->withoutOverlapping();

@@ -1054,6 +1054,422 @@
                 }
             }
         },
+        "/v1/checkout/quote": {
+            "post": {
+                "operationId": "checkout.quote",
+                "summary": "The checkout summary: amounts worked out by the server for this product, quantity and\npickup/delivery choice, plus the buyer terms to acknowledge. Nothing is saved",
+                "tags": [
+                    "Order"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderQuoteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/orders": {
+            "get": {
+                "operationId": "me.orders.index",
+                "summary": "My orders, newest first: `role=buying` (default) or `role=selling` (paid orders only)",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "buying",
+                                "selling",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OrderResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders": {
+            "post": {
+                "operationId": "orders.store",
+                "summary": "Places the order (awaiting payment). Send an `Idempotency-Key`; a retry returns the same order",
+                "tags": [
+                    "Order"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlaceOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}": {
+            "get": {
+                "operationId": "orders.show",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/pay": {
+            "post": {
+                "operationId": "orders.pay",
+                "summary": "Opens the gateway's checkout page for an unpaid order. `checkout_url` is where to send\nthe buyer; it is null when there is nothing to pay right now (already paid, or a bank\ntransfer is still being confirmed), and `order` then says where things stand",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "checkout_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reference": {
+                                                    "type": "string"
+                                                },
+                                                "order": {
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/OrderResource"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "events"
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "checkout_url",
+                                                "reference",
+                                                "order"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/payment/check": {
+            "post": {
+                "operationId": "orders.payment.check",
+                "summary": "Asks the gateway about this order's latest payment now, e.g. when the buyer comes back\nfrom the payment page, and returns the order as it stands afterwards",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/me/listings": {
             "get": {
                 "operationId": "me.listings.index",
@@ -3289,6 +3705,16 @@
                             "name"
                         ]
                     },
+                    "closed": {
+                        "type": "boolean",
+                        "description": "Closed by WHY ME: both sides can read it, nobody can send. The reason is shown to both."
+                    },
+                    "closed_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "last_message": {
                         "type": [
                             "object",
@@ -3296,7 +3722,10 @@
                         ],
                         "properties": {
                             "body": {
-                                "type": "string"
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             },
                             "mine": {
                                 "type": "boolean"
@@ -3329,6 +3758,8 @@
                     "role",
                     "subject",
                     "other_party",
+                    "closed",
+                    "closed_reason",
                     "last_message",
                     "unread_count",
                     "created_at"
@@ -3453,7 +3884,11 @@
                         "type": "string"
                     },
                     "body": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Taken down by staff: neither side gets the text back, only that it was removed."
                     },
                     "mine": {
                         "type": "boolean"
@@ -3463,7 +3898,8 @@
                         "enum": [
                             "sent",
                             "held",
-                            "rejected"
+                            "rejected",
+                            "removed"
                         ]
                     },
                     "rejection_reason": {
@@ -3487,6 +3923,277 @@
                     "created_at"
                 ],
                 "title": "MessageResource"
+            },
+            "OrderQuoteRequest": {
+                "type": "object",
+                "description": "What the buyer wants: which product, how many, pickup or delivery. Never an amount.",
+                "properties": {
+                    "listing_id": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 99
+                    },
+                    "fulfilment_method": {
+                        "type": "string",
+                        "enum": [
+                            "pickup",
+                            "delivery"
+                        ]
+                    }
+                },
+                "required": [
+                    "listing_id",
+                    "quantity",
+                    "fulfilment_method"
+                ],
+                "title": "OrderQuoteRequest"
+            },
+            "OrderResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "buyer",
+                            "seller"
+                        ]
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "product",
+                            "service"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "listing_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "thumb": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "other_party": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "unit_price_kobo": {
+                        "type": "integer"
+                    },
+                    "subtotal_kobo": {
+                        "type": "integer"
+                    },
+                    "delivery_fee_kobo": {
+                        "type": "integer"
+                    },
+                    "buyer_fee_kobo": {
+                        "type": "integer"
+                    },
+                    "total_kobo": {
+                        "type": "integer"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "seller_net_kobo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "What the seller is owed on release. Null for the buyer."
+                    },
+                    "fulfilment_method": {
+                        "type": "string",
+                        "enum": [
+                            "pickup",
+                            "delivery"
+                        ]
+                    },
+                    "delivery": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "area": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "address": {
+                                "type": "string"
+                            },
+                            "note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "area",
+                            "address",
+                            "note"
+                        ]
+                    },
+                    "fulfilment_state": {
+                        "type": "string",
+                        "enum": [
+                            "awaiting_payment",
+                            "paid",
+                            "accepted",
+                            "in_progress",
+                            "dispatched",
+                            "completion_submitted",
+                            "completed",
+                            "cancelled"
+                        ]
+                    },
+                    "funds_state": {
+                        "type": "string",
+                        "enum": [
+                            "awaiting_collection",
+                            "held",
+                            "release_eligible",
+                            "payout_reserved",
+                            "released",
+                            "refund_reserved",
+                            "refunded"
+                        ]
+                    },
+                    "payment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The buyer's latest payment attempt. Null for the seller.",
+                        "properties": {
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "created",
+                                    "awaiting_payment",
+                                    "pending_verification",
+                                    "succeeded",
+                                    "failed",
+                                    "cancelled",
+                                    "unknown",
+                                    "reconciliation_required"
+                                ]
+                            },
+                            "gateway": {
+                                "type": "string"
+                            },
+                            "channel": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "reference": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "gateway",
+                            "channel",
+                            "reference"
+                        ]
+                    },
+                    "paid_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "events": {
+                        "type": "array",
+                        "description": "Status history, oldest first. Only on the single-order endpoints.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "domain": {
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "type": "string"
+                                },
+                                "at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "domain",
+                                "to",
+                                "at"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "role",
+                    "kind",
+                    "title",
+                    "listing_id",
+                    "thumb",
+                    "other_party",
+                    "quantity",
+                    "unit_price_kobo",
+                    "subtotal_kobo",
+                    "delivery_fee_kobo",
+                    "buyer_fee_kobo",
+                    "total_kobo",
+                    "currency",
+                    "seller_net_kobo",
+                    "fulfilment_method",
+                    "delivery",
+                    "fulfilment_state",
+                    "funds_state",
+                    "payment",
+                    "paid_at",
+                    "created_at",
+                    "version"
+                ],
+                "title": "OrderResource"
             },
             "OwnerListingResource": {
                 "type": "object",
@@ -3985,6 +4692,88 @@
                     "updated_at"
                 ],
                 "title": "OwnerProfileResource"
+            },
+            "PayOrderRequest": {
+                "type": "object",
+                "properties": {
+                    "gateway": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Paystack only for now; Flutterwave and Nomba join behind the same contract.",
+                        "enum": [
+                            "paystack",
+                            null
+                        ]
+                    }
+                },
+                "title": "PayOrderRequest"
+            },
+            "PlaceOrderRequest": {
+                "type": "object",
+                "description": "Placing the order: the quote fields, delivery details when it is delivered, and the\nbuyer's acknowledgement of the WHY ME Protected Payment terms (FIN07).",
+                "properties": {
+                    "listing_id": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 99
+                    },
+                    "fulfilment_method": {
+                        "type": "string",
+                        "enum": [
+                            "pickup",
+                            "delivery"
+                        ]
+                    },
+                    "delivery": {
+                        "type": "object",
+                        "properties": {
+                            "location_id": {
+                                "type": "integer"
+                            },
+                            "address": {
+                                "type": "string",
+                                "minLength": 5,
+                                "maxLength": 300
+                            },
+                            "note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 300
+                            }
+                        }
+                    },
+                    "accept_terms": {
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    },
+                    "client_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "listing_id",
+                    "quantity",
+                    "fulfilment_method",
+                    "accept_terms"
+                ],
+                "title": "PlaceOrderRequest"
             },
             "ProfileKind": {
                 "type": "string",

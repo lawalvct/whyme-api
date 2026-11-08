@@ -23,6 +23,9 @@ class StaffRolesSeeder extends Seeder
             'pricing.manage', 'exports.financial',
             'settings.manage', 'admins.manage',
             'taxonomy.manage',
+            // Reading private chats and taking messages down. Not in any role by default:
+            // the super-admin has it, and the owner grants it to others deliberately.
+            'chats.review',
         ];
 
         foreach ($permissions as $name) {

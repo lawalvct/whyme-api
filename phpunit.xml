@@ -28,6 +28,10 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="OTP_BYPASS_CODE" value=""/>
+        <!-- Never the real (test-mode) keys from .env: tests fake every Paystack call. -->
+        <env name="PAYSTACK_SECRET_KEY" value="sk_test_phpunit"/>
+        <env name="PAYSTACK_WEBHOOK_SECRET" value="whsec_phpunit"/>
+        <env name="WEB_URL" value="http://web.test"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

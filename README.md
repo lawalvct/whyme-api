@@ -51,7 +51,14 @@ php artisan model:prune                  # schedule daily: old idempotency keys 
 php artisan telescope:prune              # clear old Telescope entries (local only)
 php artisan queue:work --queue=default,media   # live chat updates (Pusher) and photo processing
 php artisan queue:restart                # after changing .env: workers keep the old settings until restarted
+php artisan whyme:payments-reconcile     # re-check open payments with Paystack (scheduled every 5 minutes)
 ```
+
+Protected checkout uses Paystack **test** keys locally (`PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` in `.env`).
+On Paystack's test checkout page, choose **Success**, **Bank Authentication** or **Declined** to try each outcome;
+no real money moves. Paystack can't send webhooks to localhost, so the order page asks the API to check the
+payment when the buyer comes back, and `whyme:payments-reconcile` catches anything left open. To receive
+webhooks on a server, set `https://<api-domain>/api/webhooks/paystack` in the Paystack dashboard.
 
 Live chat updates go through Pusher (`BROADCAST_CONNECTION=pusher` and the `PUSHER_*` keys in `.env`; the
 website needs `NEXT_PUBLIC_PUSHER_KEY` and `NEXT_PUBLIC_PUSHER_CLUSTER`). Watch them arrive in the Pusher

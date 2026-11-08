@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_message_at
  * @property Carbon|null $buyer_read_at
  * @property Carbon|null $seller_read_at
+ * @property Carbon|null $closed_at
+ * @property string|null $closed_reason
+ * @property int|null $closed_by
  * @property-read Model|null $subject
  * @property-read User $buyer
  * @property-read User $seller
@@ -41,6 +44,7 @@ class Conversation extends Model
             'last_message_at' => 'datetime',
             'buyer_read_at' => 'datetime',
             'seller_read_at' => 'datetime',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -82,6 +86,12 @@ class Conversation extends Model
     public function scopeFor(Builder $query, User $user): void
     {
         $query->where(fn (Builder $q) => $q->where('buyer_id', $user->getKey())->orWhere('seller_id', $user->getKey()));
+    }
+
+    /** Closed by WHY ME staff: both sides can still read it, nobody can send. */
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
     }
 
     public function isParticipant(User $user): bool

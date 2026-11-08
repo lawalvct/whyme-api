@@ -21,7 +21,7 @@ Route::prefix('auth')->name('auth.')->withoutMiddleware(EnsureIdempotency::class
 });
 
 Route::get('terms/{type}', TermsController::class)
-    ->whereIn('type', [TermsVersion::TYPE_PLATFORM, TermsVersion::TYPE_SELLER])
+    ->whereIn('type', [TermsVersion::TYPE_PLATFORM, TermsVersion::TYPE_SELLER, TermsVersion::TYPE_BUYER])
     ->name('terms.show');
 
 Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me')->name('me.')->group(function () {

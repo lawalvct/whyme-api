@@ -5,6 +5,8 @@ use App\Modules\Discovery\DiscoveryServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Messaging\MessagingServiceProvider;
+use App\Modules\Orders\OrdersServiceProvider;
+use App\Modules\Payments\PaymentsServiceProvider;
 use App\Modules\Platform\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
@@ -17,5 +19,7 @@ return [
     CatalogueServiceProvider::class,
     DiscoveryServiceProvider::class,
     MessagingServiceProvider::class,
+    PaymentsServiceProvider::class,
+    OrdersServiceProvider::class,
     AdminPanelProvider::class,
 ];

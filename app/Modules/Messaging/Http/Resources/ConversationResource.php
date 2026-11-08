@@ -3,6 +3,7 @@
 namespace App\Modules\Messaging\Http\Resources;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Messaging\Enums\MessageStatus;
 use App\Modules\Messaging\Models\Conversation;
 use App\Modules\Messaging\Services\ConversationPresenter;
 use Illuminate\Http\Request;
@@ -33,8 +34,11 @@ class ConversationResource extends JsonResource
             // Typed by hand in @whyme/data (Conversation): the spec generator infers it loosely.
             'subject' => $presenter->subject($this->resource),
             'other_party' => ['name' => $presenter->otherPartyName($this->resource, $viewer)],
+            // Closed by WHY ME: both sides can read it, nobody can send. The reason is shown to both.
+            'closed' => $this->isClosed(),
+            'closed_reason' => $this->closed_reason,
             'last_message' => $last === null ? null : [
-                'body' => mb_strimwidth($last->body, 0, 120, '…'),
+                'body' => $last->status === MessageStatus::Removed ? null : mb_strimwidth($last->body, 0, 120, '…'),
                 'mine' => $last->sender_id === $viewer->getKey(),
                 'at' => $last->delivered_at?->toIso8601String(),
             ],

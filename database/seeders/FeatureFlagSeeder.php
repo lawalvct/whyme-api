@@ -15,6 +15,9 @@ class FeatureFlagSeeder extends Seeder
         // key => [enabled by default, visible to apps, description]
         $flags = [
             'auto_release_enabled' => [false, true, 'Release vendor funds automatically by rule (STA03, DEC07). Off until the owner approves a policy.'],
+            // Gate 2 (docs/02 §8): real protected payments need written legal advice and a gateway's written
+            // confirmation first. On locally so checkout can be tried with test keys.
+            'protected_checkout_enabled' => [app()->environment('local'), true, 'Let buyers pay for products through WHY ME Protected Payment. Keep off in production until Gate 2 is passed.'],
             'paid_enquiries_enabled' => [false, true, 'Charge for enquiries (COM04). Off at launch.'],
             'iap_ios_enabled' => [false, true, 'Offer Apple in-app purchase for Pro, featured and job posts in the iOS app (docs/01 §8.1).'],
             'ai_moderation_enabled' => [false, false, 'Send borderline messages to the AI moderation assist (docs/05 #1).'],

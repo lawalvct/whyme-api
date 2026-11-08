@@ -21,12 +21,14 @@ class MessageResource extends JsonResource
     public function toArray(Request $request): array
     {
         $mine = $this->sender_id === $request->user()?->getKey();
+        $removed = $this->status === MessageStatus::Removed;
 
         return [
             'id' => $this->id,
             'client_id' => $mine ? $this->client_id : null,
             'conversation_id' => $this->conversation_id,
-            'body' => $this->body,
+            // Taken down by staff: neither side gets the text back, only that it was removed.
+            'body' => $removed ? null : $this->body,
             'mine' => $mine,
             'status' => $this->status->value,
             'rejection_reason' => $mine && $this->status === MessageStatus::Rejected ? $this->rejection_reason : null,

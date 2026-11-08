@@ -16,6 +16,9 @@ class TermsVersion extends Model
 
     public const TYPE_SELLER = 'seller';
 
+    /** WHY ME Protected Payment: what is covered, release and refund rules (FIN07). Shown at checkout. */
+    public const TYPE_BUYER = 'buyer';
+
     protected function casts(): array
     {
         return [

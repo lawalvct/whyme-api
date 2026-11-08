@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $delivered_at
+ * @property Carbon|null $removed_at
+ * @property string|null $removed_reason
+ * @property int|null $removed_by
  * @property Carbon $created_at
  * @property-read Conversation $conversation
  * @property-read User $sender
@@ -40,6 +43,7 @@ class Message extends Model
             'moderation_reasons' => 'array',
             'reviewed_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'removed_at' => 'datetime',
         ];
     }
 
@@ -61,9 +65,13 @@ class Message extends Model
         return $this->belongsTo(Admin::class, 'reviewed_by');
     }
 
-    /** Whether this user may see the message: the other side only sees delivered ones. */
+    /**
+     * Whether this user may see the message: the other side sees delivered ones
+     * (and the note that one was removed), never held or refused ones.
+     */
     public function isVisibleTo(User $user): bool
     {
-        return $this->status === MessageStatus::Sent || $this->sender_id === $user->getKey();
+        return in_array($this->status, [MessageStatus::Sent, MessageStatus::Removed], true)
+            || $this->sender_id === $user->getKey();
     }
 }

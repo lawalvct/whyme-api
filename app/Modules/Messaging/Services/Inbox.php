@@ -58,7 +58,7 @@ class Inbox
     public function messages(User $user, Conversation $conversation, ?string $before, int $limit = 30): Collection
     {
         return $conversation->messages()
-            ->where(fn (Builder $q) => $q->where('status', MessageStatus::Sent)->orWhere('sender_id', $user->getKey()))
+            ->where(fn (Builder $q) => $q->whereIn('status', [MessageStatus::Sent, MessageStatus::Removed])->orWhere('sender_id', $user->getKey()))
             ->when($before, fn (Builder $q, string $id) => $q->where('id', '<', $id))
             ->orderByDesc('id')
             ->limit($limit)

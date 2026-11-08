@@ -11,4 +11,8 @@ Route::prefix('v1')->group(function () {
     require app_path('Modules/Catalogue/routes.php');
     require app_path('Modules/Discovery/routes.php');
     require app_path('Modules/Messaging/routes.php');
+    require app_path('Modules/Orders/routes.php');
 });
+
+// Gateway webhooks (/api/webhooks/{gateway}): called by the gateways, so outside /v1.
+require app_path('Modules/Payments/routes.php');

@@ -49,6 +49,25 @@ return [
         'ios' => env('MIN_APP_VERSION_IOS', '0.0.0'),
     ],
 
+    'payments' => [
+        // Where Paystack sends buyers back to after paying: {web_url}/orders/{order id}.
+        'web_url' => rtrim((string) env('WEB_URL', 'http://localhost:3000'), '/'),
+        // Paystack needs an email for every payment. Buyers who signed up with a phone only
+        // get {user id}@{this domain}; set it to a domain WHY ME owns before going live.
+        'fallback_email_domain' => env('PAYMENT_FALLBACK_EMAIL_DOMAIN', 'example.com'),
+        // Unpaid checkouts are re-checked with the gateway for this long (PAY07), then left alone.
+        'reconcile_hours' => (int) env('PAYMENT_RECONCILE_HOURS', 48),
+        'paystack' => [
+            'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+            'secret_key' => env('PAYSTACK_SECRET_KEY'),
+            'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+            // The whsec_ webhook signing secret (Paystack-Signature header), when the dashboard
+            // has one. Without it, the older x-paystack-signature (signed with the secret key) is checked.
+            'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
+            'timeout_seconds' => 15,
+        ],
+    ],
+
     'admin' => [
         // TOTP MFA for staff (NFR02). Off locally so the first login is quick; on in production.
         'mfa_required' => (bool) env('ADMIN_MFA_REQUIRED', env('APP_ENV') === 'production'),

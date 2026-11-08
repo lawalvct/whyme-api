@@ -31,6 +31,10 @@ class SendMessage
             return $existing;
         }
 
+        if ($conversation->isClosed()) {
+            throw new ApiException('conversation_closed', 409);
+        }
+
         $scan = $this->guard->scan($body);
         if ($scan->isBlocked()) {
             throw new ApiException('content_blocked', 422, fields: ['body' => [__('errors.content_blocked')]], data: ['reasons' => $scan->reasons]);

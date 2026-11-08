@@ -26,6 +26,10 @@ return new class extends Migration
             // Everything before these times has been read by that side.
             $table->timestamp('buyer_read_at')->nullable();
             $table->timestamp('seller_read_at')->nullable();
+            // Closed by WHY ME staff: both sides still read it, nobody can send.
+            $table->timestamp('closed_at')->nullable();
+            $table->string('closed_reason', 300)->nullable();
+            $table->foreignId('closed_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamps();
             // One conversation per person per thing: "Message seller" again reopens it.
             $table->unique(['subject_type', 'subject_id', 'buyer_id']);
@@ -41,6 +45,7 @@ return new class extends Migration
             $table->string('client_id', 64)->nullable();
             $table->text('body');
             // sent (both see it) | held (sender only, waiting for a moderator) | rejected (sender only)
+            // | removed (taken down by staff: both see "removed by WHY ME", never the text)
             $table->string('status', 20)->default('sent');
             $table->json('moderation_reasons')->nullable();
             $table->string('rejection_reason', 300)->nullable();
@@ -48,6 +53,10 @@ return new class extends Migration
             $table->timestamp('reviewed_at')->nullable();
             // When the other side could first see it (sent: at once; held: when approved). Unread counts use it.
             $table->timestamp('delivered_at')->nullable();
+            // Staff removal: the internal reason stays in the admin console and the audit log.
+            $table->timestamp('removed_at')->nullable();
+            $table->string('removed_reason', 300)->nullable();
+            $table->foreignId('removed_by')->nullable()->constrained('admins')->nullOnDelete();
             $table->timestamps();
             $table->unique(['sender_id', 'client_id']);
             $table->index(['conversation_id', 'status', 'created_at']);
