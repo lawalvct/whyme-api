@@ -49,7 +49,13 @@ php artisan test                         # feature tests (MySQL whyme_testing)
 php artisan scramble:export --path=api.json   # after API changes, then `pnpm api:generate` in whyme-apps
 php artisan model:prune                  # schedule daily: old idempotency keys and OTPs
 php artisan telescope:prune              # clear old Telescope entries (local only)
+php artisan queue:work --queue=default,media   # live chat updates (Pusher) and photo processing
+php artisan queue:restart                # after changing .env: workers keep the old settings until restarted
 ```
+
+Live chat updates go through Pusher (`BROADCAST_CONNECTION=pusher` and the `PUSHER_*` keys in `.env`; the
+website needs `NEXT_PUBLIC_PUSHER_KEY` and `NEXT_PUBLIC_PUSHER_CLUSTER`). Watch them arrive in the Pusher
+dashboard's Debug Console.
 
 Telescope (requests, queries, jobs, mail, exceptions) is at http://localhost:8000/telescope.
 It's a dev dependency and loads only when `APP_ENV=local`; production uses Sentry and Pulse.

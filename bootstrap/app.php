@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Exceptions\ApiErrorRenderer;
+use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Http\Middleware\AssignRequestId;
 use App\Modules\Platform\Http\Middleware\CheckAppVersion;
 use App\Modules\Platform\Http\Middleware\EnsureIdempotency;
@@ -41,4 +42,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // One error shape for every API failure (docs/01 §5.6).
         $exceptions->render(fn (Throwable $e, Request $request) => ApiErrorRenderer::render($e, $request));
+
+        // An ApiException is an expected answer to the user (blocked text, wrong code, phone not
+        // confirmed), not a fault, so it isn't logged as an error. Real causes behind one, such as
+        // an SMS provider refusing, are reported where they happen.
+        $exceptions->dontReport([ApiException::class]);
     })->create();
