@@ -53,4 +53,12 @@ return [
     'order_cancelled' => 'This order was cancelled.',
     'payment_gateway_unavailable' => "We couldn't reach the payment service. No money was taken. Please try again in a minute.",
     'webhook_signature_invalid' => 'Invalid signature.',
+    'dispute_not_allowed' => 'A problem can be reported only on a paid order whose money WHY ME still holds.',
+    'dispute_open' => 'You reported a problem on this order. Withdraw the report first if everything is fine now.',
+    'dispute_closed' => 'This report is closed, so nothing more can be added.',
+    'dispute_amount_invalid' => 'The amount must be more than ₦0 and no more than the order total.',
+    'dispute_refund_invalid' => 'A partial refund must be more than ₦0 and less than the order total.',
+    'refund_not_allowed' => "This payment can't be refunded now: WHY ME no longer holds the money for it.",
+    'refund_amount_invalid' => 'The refund must be more than ₦0 and no more than what is left on the payment.',
+    'invalid_outcome' => "That outcome doesn't fit this order's current status.",
 ];

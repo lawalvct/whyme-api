@@ -869,6 +869,212 @@
                 }
             }
         },
+        "/v1/orders/{order}/disputes": {
+            "post": {
+                "operationId": "orders.disputes.store",
+                "summary": "Buyer: report a problem. The order's money is held until WHY ME resolves it, and the\norder can't be confirmed meanwhile. If a report is already open, that one comes back",
+                "tags": [
+                    "Dispute"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenDisputeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`DisputeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DisputeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/disputes/{dispute}": {
+            "get": {
+                "operationId": "disputes.show",
+                "tags": [
+                    "Dispute"
+                ],
+                "parameters": [
+                    {
+                        "name": "dispute",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`DisputeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DisputeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/disputes/{dispute}/statements": {
+            "post": {
+                "operationId": "disputes.statements.store",
+                "summary": "Buyer or seller: add to the story. Staff replies appear here too, as \"WHY ME\"",
+                "tags": [
+                    "Dispute"
+                ],
+                "parameters": [
+                    {
+                        "name": "dispute",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DisputeStatementRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`DisputeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DisputeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/disputes/{dispute}/withdraw": {
+            "post": {
+                "operationId": "disputes.withdraw",
+                "summary": "Buyer: the problem is sorted. Money the buyer had confirmed becomes eligible for release again",
+                "tags": [
+                    "Dispute"
+                ],
+                "parameters": [
+                    {
+                        "name": "dispute",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WithdrawDisputeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`DisputeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DisputeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/health": {
             "get": {
                 "operationId": "platform.health",
@@ -1229,6 +1435,52 @@
                 }
             }
         },
+        "/v1/me/orders/counts": {
+            "get": {
+                "operationId": "me.orders.counts",
+                "summary": "How many orders wait for this person: to accept or send (`selling`), or to confirm (`buying`).\nFor the badge on the Orders link",
+                "tags": [
+                    "Order"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "selling": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "buying": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "selling",
+                                                "buying"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/orders": {
             "post": {
                 "operationId": "orders.store",
@@ -1466,6 +1718,396 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/accept": {
+            "post": {
+                "operationId": "orders.accept",
+                "summary": "Seller: accept a paid order. Send the `version` you were looking at",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/decline": {
+            "post": {
+                "operationId": "orders.decline",
+                "summary": "Seller: decline a paid order, with a reason the buyer sees. The money stays held until WHY ME refunds the buyer",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeclineOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/dispatch": {
+            "post": {
+                "operationId": "orders.dispatch",
+                "summary": "Seller: sent (delivery) or ready for pickup. An optional note goes in the history",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/complete": {
+            "post": {
+                "operationId": "orders.complete",
+                "summary": "Seller: delivered or handed over. Asks the buyer to confirm",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/confirm": {
+            "post": {
+                "operationId": "orders.confirm",
+                "summary": "Buyer: \"I got it\". Makes the money eligible for WHY ME to release to the seller.\nConfirming again does nothing",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/cancel": {
+            "post": {
+                "operationId": "orders.cancel",
+                "summary": "Buyer: cancel an order that isn't paid yet",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "events"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -3766,6 +4408,26 @@
                 ],
                 "title": "ConversationResource"
             },
+            "DeclineOrderRequest": {
+                "type": "object",
+                "description": "Declining a paid order needs a reason the buyer sees (ORD07).",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "note": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 300
+                    }
+                },
+                "required": [
+                    "version",
+                    "note"
+                ],
+                "title": "DeclineOrderRequest"
+            },
             "DevicePlatform": {
                 "type": "string",
                 "enum": [
@@ -3774,6 +4436,183 @@
                     "web"
                 ],
                 "title": "DevicePlatform"
+            },
+            "DisputeCategory": {
+                "type": "string",
+                "description": "What went wrong (DSP02).\n| |\n|---|\n| `not_delivered` <br/>  |\n| `wrong_or_incomplete` <br/>  |\n| `quality` <br/>  |\n| `refund_disagreement` <br/>  |\n| `outside_payment` <br/> The seller asked to be paid outside WHY ME. |\n| `other` <br/>  |",
+                "enum": [
+                    "not_delivered",
+                    "wrong_or_incomplete",
+                    "quality",
+                    "refund_disagreement",
+                    "outside_payment",
+                    "other"
+                ],
+                "title": "DisputeCategory"
+            },
+            "DisputeResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "order_id": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "buyer",
+                            "seller"
+                        ]
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "evidence_requested",
+                            "under_review",
+                            "resolved",
+                            "appealed",
+                            "closed"
+                        ]
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "not_delivered",
+                            "wrong_or_incomplete",
+                            "quality",
+                            "refund_disagreement",
+                            "outside_payment",
+                            "other"
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "amount_kobo": {
+                        "type": "integer"
+                    },
+                    "evidence_due_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "refund_full",
+                            "refund_partial",
+                            "release",
+                            "rework",
+                            "withdrawn",
+                            null
+                        ]
+                    },
+                    "refund_kobo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "resolution_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "resolved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "opened_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "can_add_statement": {
+                        "type": "boolean"
+                    },
+                    "can_withdraw": {
+                        "type": "boolean"
+                    },
+                    "statements": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "author": {
+                                    "type": "string",
+                                    "enum": [
+                                        "buyer",
+                                        "seller",
+                                        "admin"
+                                    ]
+                                },
+                                "mine": {
+                                    "type": "boolean"
+                                },
+                                "body": {
+                                    "type": "string"
+                                },
+                                "at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "author",
+                                "mine",
+                                "body",
+                                "at"
+                            ]
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "order_id",
+                    "role",
+                    "state",
+                    "category",
+                    "description",
+                    "amount_kobo",
+                    "evidence_due_at",
+                    "outcome",
+                    "refund_kobo",
+                    "resolution_note",
+                    "resolved_at",
+                    "opened_at",
+                    "can_add_statement",
+                    "can_withdraw",
+                    "statements",
+                    "version"
+                ],
+                "title": "DisputeResource"
+            },
+            "DisputeStatementRequest": {
+                "type": "object",
+                "properties": {
+                    "body": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "body"
+                ],
+                "title": "DisputeStatementRequest"
             },
             "ListingKind": {
                 "type": "string",
@@ -3923,6 +4762,55 @@
                     "created_at"
                 ],
                 "title": "MessageResource"
+            },
+            "OpenDisputeRequest": {
+                "type": "object",
+                "properties": {
+                    "category": {
+                        "$ref": "#/components/schemas/DisputeCategory"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What happened, in the buyer's words. No phone numbers or bank details.",
+                        "minLength": 20,
+                        "maxLength": 2000
+                    },
+                    "amount_kobo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How much is affected, in kobo. Leave out for the whole order.",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "category",
+                    "description"
+                ],
+                "title": "OpenDisputeRequest"
+            },
+            "OrderActionRequest": {
+                "type": "object",
+                "description": "An order action sends the version the person was looking at, so acting on an\nout-of-date screen is refused with the current order (OFF06, STA01).",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Shown to the other side in the order history, e.g. \"Sent with GIG, arriving Thursday\".",
+                        "maxLength": 300
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "OrderActionRequest"
             },
             "OrderQuoteRequest": {
                 "type": "object",
@@ -4128,6 +5016,107 @@
                             "reference"
                         ]
                     },
+                    "refunds": {
+                        "type": "array",
+                        "description": "Money sent back to the buyer, newest first. A refund is done only when `state` is `succeeded`.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "amount_kobo": {
+                                    "type": "integer"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "enum": [
+                                        "requested",
+                                        "processing",
+                                        "needs_attention",
+                                        "succeeded",
+                                        "failed"
+                                    ]
+                                },
+                                "note": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "requested_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "completed_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "amount_kobo",
+                                "state",
+                                "note",
+                                "requested_at",
+                                "completed_at"
+                            ]
+                        }
+                    },
+                    "dispute": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The newest \"Report a problem\" on this order, active or not.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "open",
+                                    "evidence_requested",
+                                    "under_review",
+                                    "resolved",
+                                    "appealed",
+                                    "closed"
+                                ]
+                            },
+                            "active": {
+                                "type": "boolean"
+                            },
+                            "outcome": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "enum": [
+                                    "refund_full",
+                                    "refund_partial",
+                                    "release",
+                                    "rework",
+                                    "withdrawn",
+                                    null
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "state",
+                            "active",
+                            "outcome"
+                        ]
+                    },
+                    "can_report_problem": {
+                        "type": "boolean",
+                        "description": "The buyer can report a problem: paid, money not yet released or refunded, nothing already open."
+                    },
                     "paid_at": {
                         "type": [
                             "string",
@@ -4155,6 +5144,22 @@
                                 "to": {
                                     "type": "string"
                                 },
+                                "actor": {
+                                    "type": "string",
+                                    "enum": [
+                                        "buyer",
+                                        "seller",
+                                        "admin",
+                                        "system"
+                                    ]
+                                },
+                                "note": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "What the buyer or seller wrote (a decline reason, \"sent with GIG\"\u2026). System reasons stay internal."
+                                },
                                 "at": {
                                     "type": "string"
                                 }
@@ -4162,6 +5167,8 @@
                             "required": [
                                 "domain",
                                 "to",
+                                "actor",
+                                "note",
                                 "at"
                             ]
                         }
@@ -4189,6 +5196,9 @@
                     "fulfilment_state",
                     "funds_state",
                     "payment",
+                    "refunds",
+                    "dispute",
+                    "can_report_problem",
                     "paid_at",
                     "created_at",
                     "version"
@@ -5943,6 +6953,19 @@
                     "code"
                 ],
                 "title": "VerifyOtpRequest"
+            },
+            "WithdrawDisputeRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "WithdrawDisputeRequest"
             }
         },
         "responses": {

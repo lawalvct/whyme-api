@@ -6,10 +6,14 @@ use App\Modules\Payments\Contracts\PaymentGateway;
 use App\Modules\Payments\Data\CheckoutSession;
 use App\Modules\Payments\Data\CollectionResult;
 use App\Modules\Payments\Data\GatewayEvent;
+use App\Modules\Payments\Data\RefundResult;
 use App\Modules\Payments\Enums\CollectionStatus;
+use App\Modules\Payments\Enums\RefundStatus;
+use App\Modules\Payments\Exceptions\GatewayRejected;
 use App\Modules\Payments\Exceptions\GatewayUnavailable;
 use App\Modules\Payments\Exceptions\InvalidWebhook;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Payments\Models\Refund;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -102,6 +106,73 @@ class PaystackGateway implements PaymentGateway
         );
     }
 
+    public function refund(PaymentIntent $intent, Refund $refund): RefundResult
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->post('/refund', array_filter([
+            'transaction' => $intent->getKey(),
+            'amount' => $refund->amount_kobo,
+            'currency' => $refund->currency,
+            // Ours, so a retry after a timeout finds the same refund instead of making a second one.
+            'reference' => $refund->getKey(),
+            'customer_note' => $refund->customer_note,
+            'merchant_note' => mb_substr($refund->reason, 0, 255),
+        ], fn ($v) => $v !== null && $v !== '')));
+
+        // "A refund with reference … already exists": not a failure, fetch it.
+        if ($response->status() === 409) {
+            return $this->findRefund($refund->getKey());
+        }
+        if ($response->status() >= 500) {
+            throw new GatewayUnavailable('Paystack refund failed: HTTP '.$response->status().' '.$response->json('message'));
+        }
+        if (! $response->successful() || $response->json('status') !== true || ! is_array($response->json('data'))) {
+            throw new GatewayRejected((string) ($response->json('message') ?? 'Paystack refused the refund (HTTP '.$response->status().')'));
+        }
+
+        return $this->refundResult($response->json('data'), $refund->getKey());
+    }
+
+    public function findRefund(string $reference): RefundResult
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->get('/refund', ['reference' => $reference]));
+
+        if ($response->status() === 404) {
+            return new RefundResult(RefundStatus::NotFound, $reference);
+        }
+        if (! $response->successful() || $response->json('status') !== true) {
+            throw new GatewayUnavailable('Paystack refund lookup failed: HTTP '.$response->status().' '.$response->json('message'));
+        }
+
+        $items = $response->json('data');
+        $match = is_array($items) ? ($items[0] ?? null) : null;
+
+        return is_array($match) ? $this->refundResult($match, $reference) : new RefundResult(RefundStatus::NotFound, $reference);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function refundResult(array $data, string $reference): RefundResult
+    {
+        $gatewayStatus = isset($data['status']) ? (string) $data['status'] : null;
+
+        return new RefundResult(
+            status: match ($gatewayStatus) {
+                'processed' => RefundStatus::Processed,
+                'failed' => RefundStatus::Failed,
+                'needs-attention' => RefundStatus::NeedsAttention,
+                'processing' => RefundStatus::Processing,
+                default => RefundStatus::Pending,
+            },
+            reference: (string) ($data['reference'] ?? $reference),
+            refundId: isset($data['id']) ? (string) $data['id'] : null,
+            amountKobo: isset($data['amount']) ? (int) $data['amount'] : null,
+            gatewayStatus: $gatewayStatus,
+            expectedAt: $this->time($data['expected_at'] ?? null),
+            refundedAt: $this->time($data['refunded_at'] ?? null),
+        );
+    }
+
     public function parseWebhook(Request $request): GatewayEvent
     {
         $raw = $request->getContent();
@@ -115,6 +186,21 @@ class PaystackGateway implements PaymentGateway
         }
 
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+
+        if (str_starts_with($payload['event'], 'refund.')) {
+            // Refund events carry the payment's reference and, when we sent one, ours for the refund.
+            $refundReference = isset($data['refund_reference']) ? (string) $data['refund_reference'] : null;
+            $transaction = isset($data['transaction_reference']) ? (string) $data['transaction_reference'] : null;
+
+            return new GatewayEvent(
+                key: mb_substr($payload['event'].':'.($data['id'] ?? $refundReference ?? hash('sha256', $raw)), 0, 150),
+                type: mb_substr($payload['event'], 0, 60),
+                reference: $refundReference !== null ? mb_substr($refundReference, 0, 64) : null,
+                payload: $payload,
+                transactionReference: $transaction !== null ? mb_substr($transaction, 0, 64) : null,
+            );
+        }
+
         $id = $data['id'] ?? $data['reference'] ?? hash('sha256', $raw);
 
         return new GatewayEvent(

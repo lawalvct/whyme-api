@@ -2,6 +2,7 @@
 
 use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Discovery\DiscoveryServiceProvider;
+use App\Modules\Disputes\DisputesServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Messaging\MessagingServiceProvider;
@@ -21,5 +22,6 @@ return [
     MessagingServiceProvider::class,
     PaymentsServiceProvider::class,
     OrdersServiceProvider::class,
+    DisputesServiceProvider::class,
     AdminPanelProvider::class,
 ];

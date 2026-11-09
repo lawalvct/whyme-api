@@ -4,10 +4,13 @@ namespace App\Modules\Orders\Models;
 
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Disputes\Models\Dispute;
 use App\Modules\Identity\Models\User;
+use App\Modules\Ledger\Models\LedgerEntry;
 use App\Modules\Orders\Enums\FulfilmentState;
 use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Payments\Models\Refund;
 use App\Modules\Taxonomy\Models\Location;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -113,6 +116,52 @@ class Order extends Model
     public function latestPayment(): HasOne
     {
         return $this->hasOne(PaymentIntent::class, 'payable_id')->where('payable_type', 'order')->latestOfMany();
+    }
+
+    /**
+     * Every payment attempt for this order, newest first (for staff).
+     *
+     * @return HasMany<PaymentIntent, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(PaymentIntent::class, 'payable_id')->where('payable_type', 'order')->latest('id');
+    }
+
+    /**
+     * The newest "Report a problem" on this order (Disputes module), active or not.
+     *
+     * @return HasOne<Dispute, $this>
+     */
+    public function latestDispute(): HasOne
+    {
+        return $this->hasOne(Dispute::class)->latestOfMany();
+    }
+
+    /** A dispute is being handled: the money stays held and the buyer can't confirm (DSP03). */
+    public function hasActiveDispute(): bool
+    {
+        return Dispute::where('active_order_id', $this->getKey())->exists();
+    }
+
+    /**
+     * Refunds to the buyer (Payments module), newest first.
+     *
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class, 'payable_id')->where('payable_type', 'order')->latest('id');
+    }
+
+    /**
+     * The ledger lines posted for this order (for staff).
+     *
+     * @return HasMany<LedgerEntry, $this>
+     */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(LedgerEntry::class);
     }
 
     /**

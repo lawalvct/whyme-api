@@ -23,6 +23,8 @@ class StaffRolesSeeder extends Seeder
             'pricing.manage', 'exports.financial',
             'settings.manage', 'admins.manage',
             'taxonomy.manage',
+            // Seeing protected orders, their payments and ledger lines (OPS01). Read-only.
+            'orders.view',
             // Reading private chats and taking messages down. Not in any role by default:
             // the super-admin has it, and the owner grants it to others deliberately.
             'chats.review',
@@ -35,8 +37,8 @@ class StaffRolesSeeder extends Seeder
         $roles = [
             'super-admin' => [], // passes every check via Gate::before
             'moderator' => ['users.view', 'moderation.review', 'verification.review', 'taxonomy.manage'],
-            'finance' => ['users.view', 'disputes.resolve', 'refunds.approve', 'payouts.approve', 'exports.financial'],
-            'support' => ['users.view'],
+            'finance' => ['users.view', 'orders.view', 'disputes.resolve', 'refunds.approve', 'payouts.approve', 'exports.financial'],
+            'support' => ['users.view', 'orders.view'],
         ];
 
         foreach ($roles as $name => $rolePermissions) {

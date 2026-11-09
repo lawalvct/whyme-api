@@ -3,8 +3,12 @@
 namespace App\Modules\Orders\Http\Controllers;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Actions\ChangeOrderState;
 use App\Modules\Orders\Actions\PayForOrder;
 use App\Modules\Orders\Actions\PlaceOrder;
+use App\Modules\Orders\Enums\FulfilmentState;
+use App\Modules\Orders\Http\Requests\DeclineOrderRequest;
+use App\Modules\Orders\Http\Requests\OrderActionRequest;
 use App\Modules\Orders\Http\Requests\OrderQuoteRequest;
 use App\Modules\Orders\Http\Requests\PayOrderRequest;
 use App\Modules\Orders\Http\Requests\PlaceOrderRequest;
@@ -67,7 +71,7 @@ class OrderController
             ->when($selling,
                 fn ($q) => $q->where('seller_id', $user->getKey())->whereNotNull('paid_at'),
                 fn ($q) => $q->where('buyer_id', $user->getKey()))
-            ->with(['buyer', 'seller', 'deliveryLocation', 'latestPayment'])
+            ->with(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds'])
             ->orderByDesc('id')
             ->cursorPaginate(20);
 
@@ -114,6 +118,82 @@ class OrderController
         return OrderResource::make($this->load($found->fresh()));
     }
 
+    /**
+     * How many orders wait for this person: to accept or send (`selling`), or to confirm (`buying`).
+     * For the badge on the Orders link.
+     */
+    public function counts(Request $request): JsonResponse
+    {
+        $id = $request->user()->getKey();
+
+        return response()->json(['data' => [
+            'selling' => Order::where('seller_id', $id)->whereNotNull('paid_at')
+                ->whereIn('fulfilment_state', [FulfilmentState::Paid, FulfilmentState::Accepted])->count(),
+            'buying' => Order::where('buyer_id', $id)
+                ->whereIn('fulfilment_state', [FulfilmentState::Dispatched, FulfilmentState::CompletionSubmitted])->count(),
+        ]]);
+    }
+
+    /**
+     * Seller: accept a paid order. Send the `version` you were looking at.
+     */
+    public function accept(OrderActionRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'accept', $action);
+    }
+
+    /**
+     * Seller: decline a paid order, with a reason the buyer sees. The money stays held until WHY ME refunds the buyer.
+     */
+    public function decline(DeclineOrderRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'decline', $action);
+    }
+
+    /**
+     * Seller: sent (delivery) or ready for pickup. An optional note goes in the history.
+     */
+    public function dispatch(OrderActionRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'dispatch', $action);
+    }
+
+    /**
+     * Seller: delivered or handed over. Asks the buyer to confirm.
+     */
+    public function complete(OrderActionRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'complete', $action);
+    }
+
+    /**
+     * Buyer: "I got it". Makes the money eligible for WHY ME to release to the seller.
+     * Confirming again does nothing.
+     */
+    public function confirm(OrderActionRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'confirm', $action);
+    }
+
+    /**
+     * Buyer: cancel an order that isn't paid yet.
+     */
+    public function cancel(OrderActionRequest $request, string $order, ChangeOrderState $action): OrderResource
+    {
+        return $this->act($request, $order, 'cancel', $action);
+    }
+
+    /**
+     * @param  'accept'|'decline'|'dispatch'|'complete'|'confirm'|'cancel'  $name
+     */
+    private function act(OrderActionRequest $request, string $order, string $name, ChangeOrderState $action): OrderResource
+    {
+        $found = $this->find($request->user(), $order);
+        $changed = $action->handle($request->user(), $found, $name, (int) $request->validated('version'), $request->validated('note'));
+
+        return OrderResource::make($this->load($changed));
+    }
+
     private function find(User $user, string $id): Order
     {
         return Order::for($user)->findOrFail($id);
@@ -121,6 +201,6 @@ class OrderController
 
     private function load(Order $order): Order
     {
-        return $order->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'events']);
+        return $order->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'events']);
     }
 }

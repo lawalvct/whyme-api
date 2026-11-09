@@ -6,6 +6,7 @@ use App\Modules\Payments\Data\GatewayEvent;
 use App\Modules\Payments\Exceptions\InvalidWebhook;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Models\ProviderEvent;
+use App\Modules\Payments\Models\Refund;
 use App\Modules\Payments\Services\Gateways;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class HandleWebhook
     public function __construct(
         private readonly Gateways $gateways,
         private readonly CheckCollection $check,
+        private readonly CheckRefund $refunds,
     ) {}
 
     /**
@@ -52,6 +54,9 @@ class HandleWebhook
 
     private function process(string $gateway, GatewayEvent $event): string
     {
+        if ($event->isRefund()) {
+            return $this->processRefund($gateway, $event);
+        }
         if (! $event->isCollection()) {
             return 'ignored';
         }
@@ -67,5 +72,33 @@ class HandleWebhook
         }
 
         return 'checked_'.$this->check->handle($intent, 'webhook')->state->value;
+    }
+
+    /**
+     * A refund changed at the gateway. Found by our refund reference when the event has it,
+     * otherwise by the payment it belongs to; then re-checked through the API like a payment.
+     */
+    private function processRefund(string $gateway, GatewayEvent $event): string
+    {
+        $refunds = $event->reference !== null
+            ? Refund::where('gateway', $gateway)->whereKey($event->reference)->get()
+            : collect();
+        if ($refunds->isEmpty() && $event->transactionReference !== null) {
+            $refunds = Refund::where('gateway', $gateway)->where('payment_intent_id', $event->transactionReference)->get();
+        }
+
+        $open = $refunds->filter(fn (Refund $r) => $r->state->isOpen());
+        if ($refunds->isEmpty()) {
+            return 'unknown_refund';
+        }
+        if ($open->isEmpty()) {
+            return 'refunds_already_final';
+        }
+
+        foreach ($open as $refund) {
+            $this->refunds->handle($refund, 'webhook');
+        }
+
+        return 'checked_refunds_'.$open->count();
     }
 }

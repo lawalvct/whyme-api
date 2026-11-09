@@ -16,7 +16,14 @@ final readonly class GatewayEvent
         public string $type,
         public ?string $reference,
         public array $payload,
+        /** For refund events: the payment the refund belongs to. */
+        public ?string $transactionReference = null,
     ) {}
+
+    public function isRefund(): bool
+    {
+        return str_starts_with($this->type, 'refund.');
+    }
 
     /** A payment (collection) event, as opposed to transfers, refunds, subscriptions… */
     public function isCollection(): bool

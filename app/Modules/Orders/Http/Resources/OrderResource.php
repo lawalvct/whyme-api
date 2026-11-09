@@ -3,9 +3,12 @@
 namespace App\Modules\Orders\Http\Resources;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Payments\Enums\RefundState;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Payments\Models\Refund;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +33,9 @@ class OrderResource extends JsonResource
         /** @var PaymentIntent|null $payment */
         $payment = $role === 'buyer' && $this->relationLoaded('latestPayment') ? $this->latestPayment : null;
         $details = $this->delivery_details;
+        $refunds = $this->relationLoaded('refunds') ? $this->refunds : collect();
+        // Refunded or on its way back to the buyer: no longer the seller's.
+        $refunded = (int) $refunds->filter(fn (Refund $r) => $r->state !== RefundState::Failed)->sum('amount_kobo');
 
         return [
             'id' => $this->id,
@@ -51,7 +57,7 @@ class OrderResource extends JsonResource
             'total_kobo' => $this->total_kobo,
             'currency' => $this->currency,
             /** What the seller is owed on release. Null for the buyer. */
-            'seller_net_kobo' => $role === 'seller' ? $this->sellerNetKobo() : null,
+            'seller_net_kobo' => $role === 'seller' ? (int) max(0, $this->sellerNetKobo() - $refunded) : null,
             /** @var 'pickup'|'delivery' */
             'fulfilment_method' => $this->fulfilment_method,
             'delivery' => $this->fulfilment_method === 'delivery' && $details !== null ? [
@@ -68,6 +74,27 @@ class OrderResource extends JsonResource
                 'channel' => $payment->channel,
                 'reference' => $payment->id,
             ],
+            /** Money sent back to the buyer, newest first. A refund is done only when `state` is `succeeded`. */
+            'refunds' => $refunds->map(fn (Refund $r) => [
+                'id' => $r->id,
+                'amount_kobo' => $r->amount_kobo,
+                'state' => $r->state->value,
+                'note' => $r->customer_note,
+                'requested_at' => $r->created_at?->toIso8601String(),
+                'completed_at' => $r->completed_at?->toIso8601String(),
+            ])->values()->all(),
+            /** The newest "Report a problem" on this order, active or not. */
+            'dispute' => $this->latestDispute === null ? null : [
+                'id' => $this->latestDispute->id,
+                'state' => $this->latestDispute->state->value,
+                'active' => $this->latestDispute->state->isActive(),
+                'outcome' => $this->latestDispute->outcome?->value,
+            ],
+            /** The buyer can report a problem: paid, money not yet released or refunded, nothing already open. */
+            'can_report_problem' => $role === 'buyer'
+                && $this->paid_at !== null
+                && in_array($this->funds_state, [FundsState::Held, FundsState::ReleaseEligible], true)
+                && ! ($this->latestDispute?->state->isActive() ?? false),
             'paid_at' => $this->paid_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'version' => $this->version,
@@ -77,6 +104,10 @@ class OrderResource extends JsonResource
                 ->map(fn (OrderEvent $e) => [
                     'domain' => $e->domain,
                     'to' => $e->to_state,
+                    /** @var 'buyer'|'seller'|'admin'|'system' */
+                    'actor' => $e->actor_type,
+                    // What the buyer or seller wrote (a decline reason, "sent with GIG"…). System reasons stay internal.
+                    'note' => in_array($e->actor_type, ['buyer', 'seller'], true) ? $e->reason : null,
                     'at' => $e->created_at?->toIso8601String(),
                 ])->values()->all()),
         ];
