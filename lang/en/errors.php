@@ -62,6 +62,7 @@ return [
     'refund_amount_invalid' => 'The refund must be more than ₦0 and no more than what is left on the payment.',
     'release_blocked' => "This order's money can't be released yet. See the checks.",
     'payout_exists' => 'A release for this order already exists.',
+    'top_up_exists' => 'A top-up with this bank reference is already recorded.',
     'second_approver_required' => 'Someone other than the first approver must give the second approval.',
     'bank_unknown' => 'Choose your bank from the list.',
     'bank_lookup_unavailable' => "We couldn't check the account with the bank just now. Please try again in a little while.",

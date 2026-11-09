@@ -271,8 +271,13 @@ class ReleaseQueueResource extends Resource
         if (self::request($order) !== null) {
             $html .= '<p style="margin-top:.5rem">The seller asked to be paid.</p>';
         }
-        $html .= '<p style="margin-top:.5rem">The checks run again now. Above the second-approver limit ('.self::naira(app(ReleaseChecks::class)->secondApprovalAbove())
-            .'), someone with payouts.approve_high must approve too; otherwise the transfer goes out straight away.</p>';
+        $short = app(ReleaseChecks::class)->fundingShortfall($order);
+        if ($short > 0) {
+            $html .= '<p style="margin-top:.5rem;font-weight:600">Not covered yet: WHY ME must top the gateway up by at least '.self::naira($short).' first (Money → Funding).</p>';
+        }
+        $checks = app(ReleaseChecks::class);
+        $html .= '<p style="margin-top:.5rem">The checks run again now. Above '.self::naira($checks->secondApprovalAbove()).' for this order, or '
+            .self::naira($checks->dailySecondApprovalAbove()).' to this seller in 24 hours, someone else with payouts.approve_high must approve too; otherwise the transfer goes out straight away.</p>';
 
         return new HtmlString($html);
     }
@@ -294,6 +299,7 @@ class ReleaseQueueResource extends Resource
             'no_payout_account' => 'no bank account',
             'payout_account_cooling_off' => 'bank account just changed',
             'nothing_to_release' => 'nothing to release',
+            'funding_short' => 'WHY ME must top up the gateway first (Money → Funding)',
             default => $check,
         };
     }

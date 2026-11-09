@@ -4,6 +4,7 @@ use App\Modules\Catalogue\CatalogueServiceProvider;
 use App\Modules\Discovery\DiscoveryServiceProvider;
 use App\Modules\Disputes\DisputesServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\Ledger\LedgerServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Messaging\MessagingServiceProvider;
 use App\Modules\Orders\OrdersServiceProvider;
@@ -22,6 +23,7 @@ return [
     DiscoveryServiceProvider::class,
     MessagingServiceProvider::class,
     PaymentsServiceProvider::class,
+    LedgerServiceProvider::class,
     OrdersServiceProvider::class,
     DisputesServiceProvider::class,
     PayoutsServiceProvider::class,

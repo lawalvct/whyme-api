@@ -29,4 +29,13 @@ final class Accounts
     {
         return 'gateway_balance:'.$gateway;
     }
+
+    /**
+     * WHY ME's own money put into a gateway balance (a top-up), so the fees WHY ME pays
+     * (DEC09) never come out of money held for buyers or owed to sellers.
+     */
+    public static function platformFunding(string $gateway): string
+    {
+        return 'platform_funding:'.$gateway;
+    }
 }

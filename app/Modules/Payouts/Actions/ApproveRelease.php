@@ -8,8 +8,6 @@ use App\Modules\Ledger\Support\Accounts;
 use App\Modules\Orders\Actions\ApplyPayoutToOrder;
 use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Models\Order;
-use App\Modules\Payments\Enums\PaymentState;
-use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payouts\Enums\PayoutState;
 use App\Modules\Payouts\Jobs\SendPayout;
 use App\Modules\Payouts\Models\Payout;
@@ -51,7 +49,8 @@ class ApproveRelease
             }
 
             $amount = $this->checks->amount($locked);
-            $needsSecond = $amount > $this->checks->secondApprovalAbove();
+            $secondReason = $this->checks->secondApprovalReason($locked, $amount, $requested?->getKey());
+            $needsSecond = $secondReason !== null;
             $account = PayoutAccount::where('user_id', $locked->seller_id)->firstOrFail();
 
             $payout = $requested ?? new Payout;
@@ -62,19 +61,19 @@ class ApproveRelease
                 'payout_account_id' => $account->getKey(),
                 'account_snapshot' => $account->snapshot(),
                 // Paid from the gateway that holds this order's money, never rerouted (§8.2).
-                'gateway' => $this->collectingGateway($locked),
+                'gateway' => $this->checks->gatewayOf($locked),
                 'amount_kobo' => $amount,
                 'commission_kobo' => $this->checks->commission($locked),
                 'approved_by' => $staff->getKey(),
                 'approved_at' => now(),
             ]);
-            $payout->transitionTo($needsSecond ? PayoutState::PendingApproval : PayoutState::Queued, 'staff', $staff->getKey(), ['amount_kobo' => $amount]);
+            $payout->transitionTo($needsSecond ? PayoutState::PendingApproval : PayoutState::Queued, 'staff', $staff->getKey(), ['amount_kobo' => $amount, 'second_approval' => $secondReason]);
 
             $this->orders->reserve($locked, $payout->getKey(), (int) $staff->getKey());
             if (! $needsSecond) {
                 $this->postRelease($payout);
             }
-            Audit::record('release.approved', $payout, new: ['order' => $locked->number, 'amount_kobo' => $amount, 'needs_second_approval' => $needsSecond, 'seller_requested' => $requested !== null], actor: $staff);
+            Audit::record('release.approved', $payout, new: ['order' => $locked->number, 'amount_kobo' => $amount, 'needs_second_approval' => $secondReason, 'seller_requested' => $requested !== null], actor: $staff);
 
             return $payout;
         });
@@ -181,11 +180,4 @@ class ApproveRelease
         ], orderId: $payout->order_id, memo: 'Released to seller');
     }
 
-    private function collectingGateway(Order $order): string
-    {
-        return PaymentIntent::forPayable('order', $order->getKey())
-            ->where('state', PaymentState::Succeeded)
-            ->latest('id')
-            ->value('gateway') ?? 'paystack';
-    }
 }

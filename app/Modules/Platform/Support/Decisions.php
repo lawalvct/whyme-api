@@ -24,6 +24,7 @@ final class Decisions
         // Money (docs/01 §8.3, MON07, DEC09, DEC15)
         'commission_percent' => ['orders.commission_bps', 0, 'percent'],
         'second_approval_above_naira' => ['payouts.second_approval_above_kobo', 50_000_000, 'naira'],
+        'daily_second_approval_above_naira' => ['payouts.daily_second_approval_above_kobo', 50_000_000, 'naira'],
         'cooling_off_hours' => ['payouts.cooling_off_hours', 24, 'int'],
         'require_verified_seller' => ['payouts.require_verified_seller', true, 'bool'],
         // Plans and limits (PRD §12, DEC12)

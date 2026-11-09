@@ -24,6 +24,7 @@ class SettingSeeder extends Seeder
             'orders.commission_bps' => [0, true, 'Commission on each sale, in basis points (100 = 1%). Orders keep the rate they were placed with.'],
             // Payouts (docs/01 §8.3, §8.6). Placeholders until the owner decides (DEC15, DEC24).
             'payouts.second_approval_above_kobo' => [50_000_000, false, 'Releases above this amount (kobo; ₦500,000 by default) need a second approver with payouts.approve_high.'],
+            'payouts.daily_second_approval_above_kobo' => [50_000_000, false, 'Releases to one seller in any 24 hours above this total (kobo; ₦500,000 by default) need a second approver, so splitting a deal into several orders cannot avoid it (DEC24).'],
             'payouts.cooling_off_hours' => [24, false, 'Hours a seller waits for their next payout after changing their bank account (DEC15).'],
             // STA02: release needs a verified seller. Off locally until seller verification (TRU01) can be done in the admin.
             'payouts.require_verified_seller' => [! app()->environment('local'), false, 'Release only to sellers whose documents WHY ME verified (STA02).'],

@@ -5,8 +5,6 @@ namespace App\Modules\Payouts\Actions;
 use App\Modules\Identity\Models\User;
 use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Models\Order;
-use App\Modules\Payments\Enums\PaymentState;
-use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payouts\Enums\PayoutState;
 use App\Modules\Payouts\Models\Payout;
 use App\Modules\Payouts\Models\PayoutAccount;
@@ -38,7 +36,8 @@ class RequestPayout
         try {
             $payout = DB::transaction(function () use ($seller, $order) {
                 $locked = Order::whereKey($order->getKey())->lockForUpdate()->with('seller')->firstOrFail();
-                if ($failures = $this->checks->failures($locked)) {
+                // Whether WHY ME has topped up the gateway is staff's concern, not the seller's.
+                if ($failures = $this->checks->failures($locked, funding: false)) {
                     throw new ApiException('release_blocked', 409, data: ['checks' => $failures]);
                 }
 
@@ -50,7 +49,7 @@ class RequestPayout
                     'seller_id' => $seller->getKey(),
                     'payout_account_id' => $account->getKey(),
                     'account_snapshot' => $account->snapshot(),
-                    'gateway' => PaymentIntent::forPayable('order', $locked->getKey())->where('state', PaymentState::Succeeded)->latest('id')->value('gateway') ?? 'paystack',
+                    'gateway' => $this->checks->gatewayOf($locked),
                     // As shown to the seller; staff approval recomputes it in case anything changed.
                     'amount_kobo' => $this->checks->amount($locked),
                     'commission_kobo' => $this->checks->commission($locked),

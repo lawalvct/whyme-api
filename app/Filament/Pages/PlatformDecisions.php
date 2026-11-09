@@ -85,6 +85,13 @@ class PlatformDecisions extends Page
                             ->minValue(0)
                             ->prefix('₦')
                             ->required(),
+                        TextInput::make('daily_second_approval_above_naira')
+                            ->label('Second approver needed above, per seller in 24 hours (₦)')
+                            ->helperText('Counts all releases to one seller in any 24 hours, so splitting a deal into smaller orders cannot avoid the second approver.')
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('₦')
+                            ->required(),
                         TextInput::make('cooling_off_hours')
                             ->label('Wait after a seller changes bank account (hours)')
                             ->helperText('No payouts to a changed account until this has passed. Protects sellers if someone else changed it.')

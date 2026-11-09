@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payments\Actions;
 
+use App\Modules\Payments\Contracts\FlagsPaymentProblems;
 use App\Modules\Payments\Data\CollectionResult;
 use App\Modules\Payments\Enums\CollectionStatus;
 use App\Modules\Payments\Enums\PaymentState;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Log;
  *
  * A success is applied only when the amount and currency match the intent, and the
  * payable's handler (e.g. the order) runs in the same transaction, once.
+ *
+ * Automatic checks stop after `whyme.payments.reconcile_hours`. A payment the gateway still
+ * calls pending then (or that we couldn't check) is shown to staff instead of being left
+ * alone; it stays open, so a late webhook or a staff check can still apply it (G06).
  */
 class CheckCollection
 {
@@ -27,7 +32,7 @@ class CheckCollection
     ) {}
 
     /**
-     * @param  'checkout'|'return'|'webhook'|'reconcile'  $source
+     * @param  'checkout'|'return'|'webhook'|'reconcile'|'staff'  $source
      */
     public function handle(PaymentIntent $intent, string $source): PaymentIntent
     {
@@ -46,6 +51,7 @@ class CheckCollection
                 if ($locked->state->isOpen()) {
                     $this->scheduleNext($locked);
                     $locked->save();
+                    $this->afterCheck($locked);
                 }
 
                 return $locked;
@@ -59,6 +65,7 @@ class CheckCollection
             }
 
             $this->apply($locked, $result, $source);
+            $this->afterCheck($locked);
 
             return $locked;
         });
@@ -84,6 +91,7 @@ class CheckCollection
                 $this->record($intent, $result);
                 $intent->next_check_at = null;
                 $intent->transitionTo(PaymentState::ReconciliationRequired, $source, ['reason' => 'reversed'] + $result->summary());
+                $this->problems($intent)?->paymentNeedsStaff($intent, 'payment_reversed');
                 break;
 
             case CollectionStatus::Pending:
@@ -124,6 +132,7 @@ class CheckCollection
             // matched: finance reviews it (PAY04, FIN09).
             Log::warning('Payment amount mismatch.', ['payment_intent' => $intent->getKey()] + $result->summary());
             $intent->transitionTo(PaymentState::ReconciliationRequired, $source, ['reason' => 'amount_mismatch'] + $result->summary());
+            $this->problems($intent)?->paymentNeedsStaff($intent, 'payment_mismatch');
 
             return;
         }
@@ -149,7 +158,7 @@ class CheckCollection
     private function scheduleNext(PaymentIntent $intent): void
     {
         $intent->last_checked_at = now();
-        if ($intent->created_at->lt(now()->subHours(config('whyme.payments.reconcile_hours')))) {
+        if ($this->windowOver($intent)) {
             $intent->next_check_at = null;
 
             return;
@@ -157,6 +166,37 @@ class CheckCollection
 
         $minutes = min(60, 2 ** min(6, max(1, $intent->check_attempts)));
         $intent->next_check_at = now()->addMinutes($minutes);
+    }
+
+    /**
+     * Once the automatic checks have stopped: a payment still without a final answer goes to
+     * staff; one that has since failed or been cancelled clears that flag. (A success clears
+     * it when the order is marked paid.)
+     */
+    private function afterCheck(PaymentIntent $intent): void
+    {
+        $handler = $this->problems($intent);
+        if ($handler === null || ! $this->windowOver($intent)) {
+            return;
+        }
+
+        if (in_array($intent->state, [PaymentState::PendingVerification, PaymentState::Unknown], true)) {
+            $handler->paymentNeedsStaff($intent, 'payment_unresolved');
+        } elseif (in_array($intent->state, [PaymentState::Failed, PaymentState::Cancelled], true)) {
+            $handler->paymentSettled($intent);
+        }
+    }
+
+    private function windowOver(PaymentIntent $intent): bool
+    {
+        return $intent->created_at->lt(now()->subHours(config('whyme.payments.reconcile_hours')));
+    }
+
+    private function problems(PaymentIntent $intent): ?FlagsPaymentProblems
+    {
+        $handler = $this->payables->handler($intent->payable_type);
+
+        return $handler instanceof FlagsPaymentProblems ? $handler : null;
     }
 
     private function lock(PaymentIntent $intent): PaymentIntent

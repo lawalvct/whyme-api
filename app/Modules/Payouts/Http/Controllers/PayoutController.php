@@ -147,7 +147,7 @@ class PayoutController
     private function payoutView(Order $order, PayoutBreakdown $breakdown, ReleaseChecks $checks): array
     {
         $live = Payout::live()->where('order_id', $order->getKey())->first();
-        $blockers = $live === null && $order->funds_state === FundsState::ReleaseEligible ? $checks->failures($order) : [];
+        $blockers = $live === null && $order->funds_state === FundsState::ReleaseEligible ? $checks->failures($order, funding: false) : [];
         if ($live === null && $order->funds_state !== FundsState::ReleaseEligible) {
             $blockers = ['not_release_eligible'];
         }
