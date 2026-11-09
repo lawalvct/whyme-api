@@ -153,6 +153,9 @@ class OrderResource extends Resource
                         'duplicate_payment' => 'Paid twice',
                         'paid_after_cancel' => 'Paid after cancelling',
                         'stock_short' => 'Sold out after payment',
+                        'payment_unresolved' => 'Payment still unresolved',
+                        'payment_mismatch' => 'Paid amount does not match',
+                        'payment_reversed' => 'Payment reversed',
                     ]),
                 SelectFilter::make('fulfilment_state')
                     ->label('Fulfilment')

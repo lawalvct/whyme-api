@@ -10,6 +10,7 @@ use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Payments\Contracts\CollectsPayments;
+use App\Modules\Payments\Contracts\FlagsPaymentProblems;
 use App\Modules\Payments\Models\PaymentIntent;
 
 /**
@@ -20,9 +21,15 @@ use App\Modules\Payments\Models\PaymentIntent;
  * Money is never ignored: a second payment for an already-paid order, or a payment that
  * lands after the order was cancelled, is still recorded as held and flagged for staff,
  * who refund it (DSP05, DSP06).
+ *
+ * It also puts payment problems in the staff queue (attention): a payment the gateway still
+ * hadn't settled when the automatic checks stopped, or one finance must look at.
  */
-class MarkOrderPaid implements CollectsPayments
+class MarkOrderPaid implements CollectsPayments, FlagsPaymentProblems
 {
+    /** The flag for a payment still unresolved when the checks stopped. Only this handler clears it. */
+    private const UNRESOLVED = 'payment_unresolved';
+
     public function __construct(
         private readonly PostTransaction $ledger,
         private readonly TakeStock $takeStock,
@@ -31,6 +38,11 @@ class MarkOrderPaid implements CollectsPayments
     public function collected(PaymentIntent $intent): void
     {
         $order = Order::whereKey($intent->payable_id)->lockForUpdate()->firstOrFail();
+        if ($order->attention === self::UNRESOLVED) {
+            // The late answer arrived: nothing left for staff to chase.
+            $order->attention = null;
+            $order->logEvent('attention', self::UNRESOLVED, 'cleared', 'system', data: ['payment_intent_id' => $intent->getKey()]);
+        }
         $paid = (int) $intent->paid_amount_kobo;
         $fees = (int) $intent->fees_kobo;
 
@@ -69,6 +81,38 @@ class MarkOrderPaid implements CollectsPayments
             }
         }
 
+        OrderUpdated::dispatch($order);
+    }
+
+    public function paymentNeedsStaff(PaymentIntent $intent, string $reason): void
+    {
+        $order = Order::whereKey($intent->payable_id)->lockForUpdate()->first();
+        if ($order === null || $order->attention === $reason) {
+            return;
+        }
+        $data = ['payment_intent_id' => $intent->getKey(), 'gateway' => $intent->gateway, 'payment_state' => $intent->state->value];
+        if ($order->attention !== null && $order->attention !== self::UNRESOLVED) {
+            // Already waiting for staff for another reason: keep that, and record this one too.
+            $order->logEvent('attention', $order->attention, $reason, 'system', data: $data);
+
+            return;
+        }
+
+        $this->flag($order, $reason, $data);
+        OrderUpdated::dispatch($order);
+    }
+
+    public function paymentSettled(PaymentIntent $intent): void
+    {
+        $order = Order::whereKey($intent->payable_id)->lockForUpdate()->first();
+        if ($order === null || $order->attention !== self::UNRESOLVED) {
+            return;
+        }
+
+        $order->attention = null;
+        $order->version++;
+        $order->save();
+        $order->logEvent('attention', self::UNRESOLVED, 'cleared', 'system', data: ['payment_intent_id' => $intent->getKey(), 'payment_state' => $intent->state->value]);
         OrderUpdated::dispatch($order);
     }
 

@@ -26,7 +26,7 @@ class RecordTopUp
             throw new ApiException('forbidden', 403);
         }
         $reference = trim($reference);
-        if ($amountKobo <= 0 || $reference === '') {
+        if ($amountKobo <= 0 || $reference === '' || mb_strlen($reference) > 80) {
             throw new ApiException('validation_failed', 422);
         }
 

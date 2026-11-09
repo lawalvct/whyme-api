@@ -65,9 +65,11 @@ class PlatformDecisionsTest extends TestCase
         Livewire::test(PlatformDecisions::class)
             ->assertSet('data.commission_percent', 0)
             ->assertSet('data.second_approval_above_naira', 500000)
+            ->assertSet('data.daily_second_approval_above_naira', 500000)
             ->fillForm([
                 'commission_percent' => 7.5,
                 'second_approval_above_naira' => 200000,
+                'daily_second_approval_above_naira' => 1000000,
                 'cooling_off_hours' => 48,
                 'listing_cap_product' => 10,
                 'support_contact' => 'support@whyme.example',
@@ -78,10 +80,11 @@ class PlatformDecisionsTest extends TestCase
         $settings = app(Settings::class);
         $this->assertSame(750, $settings->get('orders.commission_bps'));
         $this->assertSame(20_000_000, $settings->get('payouts.second_approval_above_kobo'));
+        $this->assertSame(100_000_000, $settings->get('payouts.daily_second_approval_above_kobo'));
         $this->assertSame(48, $settings->get('payouts.cooling_off_hours'));
         $this->assertSame(10, $settings->get('listings.cap.basic.product'));
         $this->assertSame('support@whyme.example', $settings->get('support.contact'));
-        $this->assertSame(5, AuditLog::where('action', 'setting.changed')->where('actor_id', $owner->id)->count(), 'Only what changed is recorded.');
+        $this->assertSame(6, AuditLog::where('action', 'setting.changed')->where('actor_id', $owner->id)->count(), 'Only what changed is recorded.');
 
         $change = AuditLog::where('action', 'setting.changed')->get()->first(fn (AuditLog $l) => isset($l->new_values['orders.commission_bps']));
         $this->assertSame(['orders.commission_bps' => 0], $change->old_values);

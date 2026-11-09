@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payouts;
 
+use App\Filament\Pages\Funding;
 use App\Filament\Resources\ReleaseQueue\Pages\ListReleases;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Disputes\Models\Dispute;
@@ -12,8 +13,10 @@ use App\Modules\Identity\Models\UserCapability;
 use App\Modules\Identity\Services\Sms\ArraySmsGateway;
 use App\Modules\Identity\Services\Sms\SmsGateway;
 use App\Modules\Ledger\Actions\PostTransaction;
+use App\Modules\Ledger\Actions\RecordTopUp;
 use App\Modules\Ledger\Models\LedgerEntry;
 use App\Modules\Ledger\Services\Balances;
+use App\Modules\Ledger\Services\FundingCover;
 use App\Modules\Ledger\Support\Accounts;
 use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Models\Order;
@@ -449,6 +452,85 @@ class PayoutTest extends TestCase
         $this->getJson('/api/v1/me/earnings')->assertJsonCount(0, 'data.payouts');
     }
 
+    public function test_releases_stop_until_whyme_tops_up_the_fees_it_pays(): void
+    {
+        $order = $this->releasableOrder(topUp: false);
+        $this->account();
+
+        // Paystack holds 1,450,000 less its 21,750 fee, but WHY ME owes the buyer all 1,450,000.
+        $cover = app(FundingCover::class)->for('paystack');
+        $this->assertSame(self::TOTAL - 21_750, $cover['at_gateway_kobo']);
+        $this->assertSame(self::TOTAL, $cover['owed_buyers_kobo']);
+        $this->assertSame(-21_750, $cover['cover_kobo']);
+        // The fee, plus the 2,500 transfer fee this payout will cost.
+        $this->assertSame(24_250, app(ReleaseChecks::class)->fundingShortfall($order));
+
+        $this->assertRefused(fn () => app(ApproveRelease::class)->approve($order, $this->finance), 'release_blocked', 'funding_short');
+        $this->assertSame(0, Payout::count());
+        Http::assertNotSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/transfer'));
+
+        // The seller can still ask: whether WHY ME has topped up is staff's concern.
+        Sanctum::actingAs($this->seller);
+        $this->getJson("/api/v1/orders/{$order->id}/payout")->assertJsonPath('data.can_request', true)->assertJsonPath('data.blockers', []);
+
+        // Only senior finance records a top-up, once per reference.
+        $this->assertRefused(fn () => app(RecordTopUp::class)->handle('paystack', 24_250, 'GTB-7781', null, $this->finance), 'forbidden');
+        $senior = $this->staff('finance');
+        $senior->givePermissionTo('payouts.approve_high');
+        app(RecordTopUp::class)->handle('paystack', 24_250, 'GTB-7781', 'Fees for November', $senior);
+        $this->assertRefused(fn () => app(RecordTopUp::class)->handle('paystack', 24_250, 'gtb-7781', null, $senior), 'top_up_exists');
+        $this->assertTrue(AuditLog::where('action', 'funding.top_up')->where('actor_id', (string) $senior->id)->exists());
+
+        $this->assertSame('succeeded', app(ApproveRelease::class)->approve($order, $this->finance)->fresh()->state->value);
+        // Paid in full from WHY ME's own money, and nothing left over or missing.
+        $this->assertSame(0, app(FundingCover::class)->for('paystack')['cover_kobo']);
+        $this->assertSame(0, (int) LedgerEntry::sum('amount_kobo'));
+    }
+
+    public function test_finance_sees_the_shortfall_and_only_senior_finance_records_top_ups(): void
+    {
+        $this->releasableOrder(topUp: false);
+
+        $this->actingAs($this->finance, 'admin')->get('/admin/funding')->assertOk()->assertSee('Shortfall');
+        Livewire::test(Funding::class)->assertActionHidden('topUp');
+        $this->flushSession();
+        $this->actingAs($this->staff('moderator'), 'admin')->get('/admin/funding')->assertForbidden();
+        $this->flushSession();
+
+        $senior = $this->staff('finance');
+        $senior->givePermissionTo('payouts.approve_high');
+        $this->actingAs($senior, 'admin');
+        Livewire::test(Funding::class)
+            ->callAction('topUp', data: ['gateway' => 'paystack', 'amount_naira' => 500, 'reference' => 'TRF-0001', 'note' => 'November fees'])
+            ->assertHasNoActionErrors();
+        $this->assertSame(50_000, app(FundingCover::class)->for('paystack')['top_ups_kobo']);
+        $this->assertSame(50_000 - 21_750, app(FundingCover::class)->for('paystack')['cover_kobo']);
+    }
+
+    public function test_splitting_a_deal_into_several_orders_still_needs_a_second_approver(): void
+    {
+        // Per order the limit is 500,000 naira; to one seller in 24 hours, 20,000 naira.
+        app(Settings::class)->set('payouts.daily_second_approval_above_kobo', 2_000_000);
+        $first = $this->releasableOrder();
+        $second = $this->releasableOrder();
+        $this->account();
+
+        $this->assertSame('succeeded', app(ApproveRelease::class)->approve($first, $this->finance)->fresh()->state->value);
+        // 14,500 + 14,500 naira to the same seller within 24 hours: over the daily limit.
+        $payout = app(ApproveRelease::class)->approve($second, $this->finance);
+        $this->assertSame('pending_approval', $payout->state->value);
+        $this->assertSame('daily_limit', $payout->events()->latest('id')->first()->data['second_approval']);
+
+        $senior = $this->staff('finance');
+        $senior->givePermissionTo('payouts.approve_high');
+        $this->assertSame('succeeded', app(ApproveRelease::class)->approveSecond($payout, $senior)->fresh()->state->value);
+
+        // A day later the window has moved on.
+        $this->travel(25)->hours();
+        $third = $this->releasableOrder();
+        $this->assertSame('succeeded', app(ApproveRelease::class)->approve($third, $this->finance)->fresh()->state->value);
+    }
+
     private function transferWebhook(string $event, string $reference): void
     {
         $body = (string) json_encode(['event' => $event, 'data' => ['id' => random_int(1, 999999), 'reference' => $reference, 'status' => 'x']]);
@@ -483,8 +565,11 @@ class PayoutTest extends TestCase
         return $account;
     }
 
-    /** A delivered, confirmed, paid order with the collection in the ledger. */
-    private function releasableOrder(): Order
+    /**
+     * A delivered, confirmed, paid order with the collection in the ledger. By default WHY ME
+     * has also topped Paystack up by enough to cover the fees it pays on it (DEC09).
+     */
+    private function releasableOrder(bool $topUp = true): Order
     {
         $order = new Order;
         $order->forceFill([
@@ -504,6 +589,11 @@ class PayoutTest extends TestCase
         app(PostTransaction::class)->handle('collection', 'collection:'.$intent->id, [
             'gateway_balance:paystack' => self::TOTAL - 21_750, 'processing_fees' => 21_750, 'customer_funds_held' => -self::TOTAL,
         ], orderId: $order->id, paymentIntentId: $intent->id);
+        if ($topUp) {
+            app(PostTransaction::class)->handle('top_up', 'top-up:paystack:test-'.$order->id, [
+                'gateway_balance:paystack' => 30_000, 'platform_funding:paystack' => -30_000,
+            ]);
+        }
 
         return $order;
     }

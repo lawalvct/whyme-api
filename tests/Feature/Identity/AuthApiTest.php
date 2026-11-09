@@ -256,6 +256,18 @@ class AuthApiTest extends TestCase
             ->assertJsonPath('code', 'otp_invalid');
     }
 
+    public function test_the_bypass_code_never_works_in_production_even_if_left_in_the_env(): void
+    {
+        config(['whyme.otp.bypass_code' => '000000']);
+        $this->app['env'] = 'production';
+        $this->postJson('/api/v1/auth/otp', ['phone' => '0803 123 4567', 'purpose' => 'register'])->assertAccepted();
+        $this->assertNotSame('000000', $this->sms->lastCodeFor(self::PHONE));
+
+        $this->postJson('/api/v1/auth/register', $this->registration('000000'))
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'otp_invalid');
+    }
+
     public function test_with_the_bypass_on_sign_up_continues_even_when_the_sms_fails(): void
     {
         config(['whyme.otp.bypass_code' => '000000']);

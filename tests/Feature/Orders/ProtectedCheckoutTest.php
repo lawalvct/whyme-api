@@ -10,6 +10,7 @@ use App\Modules\Ledger\Services\Balances;
 use App\Modules\Ledger\Support\Accounts;
 use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Payments\Actions\CheckCollection;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Platform\Services\Features;
 use App\Modules\Taxonomy\Models\Category;
@@ -233,6 +234,59 @@ class ProtectedCheckoutTest extends TestCase
             ->assertJsonPath('data.fulfilment_state', 'awaiting_payment')
             ->assertJsonPath('data.payment.state', 'reconciliation_required');
         $this->assertSame(0, LedgerEntry::count());
+        // Finance sees it in the "Needs staff" queue, not only on the payment row.
+        $this->assertSame('payment_mismatch', Order::findOrFail($order['id'])->attention);
+    }
+
+    public function test_a_payment_still_pending_when_the_checks_stop_goes_to_staff_and_can_still_be_applied(): void
+    {
+        $order = $this->placeOrder()->json('data');
+        $this->postJson("/api/v1/orders/{$order['id']}/pay")->assertOk();
+        $intent = PaymentIntent::where('payable_id', $order['id'])->firstOrFail();
+
+        // A bank transfer Paystack still calls "ongoing" two days later.
+        $this->verify = ['status' => 'ongoing'];
+        $this->travel(49)->hours();
+        $intent->forceFill(['next_check_at' => now()->subMinute()])->save();
+        $this->artisan('whyme:payments-reconcile')->assertSuccessful();
+
+        $intent->refresh();
+        $this->assertSame('pending_verification', $intent->state->value, 'Still open: a late answer can apply it.');
+        $this->assertNull($intent->next_check_at);
+        $fresh = Order::findOrFail($order['id']);
+        $this->assertSame('payment_unresolved', $fresh->attention);
+        $this->assertSame('awaiting_payment', $fresh->fulfilment_state->value);
+
+        // The money arrives after all: a webhook or a staff check applies it and clears the flag.
+        $this->verify = ['status' => 'success', 'amount' => self::PRICE, 'fees' => 21_750];
+        app(CheckCollection::class)->handle($intent, 'staff');
+        $paid = Order::findOrFail($order['id']);
+        $this->assertSame('paid', $paid->fulfilment_state->value);
+        $this->assertNull($paid->attention);
+    }
+
+    public function test_a_flagged_payment_that_finally_fails_clears_the_flag(): void
+    {
+        $order = $this->placeOrder()->json('data');
+        $this->postJson("/api/v1/orders/{$order['id']}/pay")->assertOk();
+        $intent = PaymentIntent::where('payable_id', $order['id'])->firstOrFail();
+        $this->verify = ['status' => 'ongoing'];
+        $this->travel(49)->hours();
+        app(CheckCollection::class)->handle($intent, 'reconcile');
+        $this->assertSame('payment_unresolved', Order::findOrFail($order['id'])->attention);
+
+        $this->verify = ['status' => 'failed'];
+        app(CheckCollection::class)->handle($intent->fresh(), 'staff');
+        $this->assertSame('failed', $intent->fresh()->state->value);
+        $this->assertNull(Order::findOrFail($order['id'])->attention);
+
+        // An abandoned checkout is not a problem for staff, however old.
+        $other = $this->placeOrder(['quantity' => 2])->json('data');
+        $this->postJson("/api/v1/orders/{$other['id']}/pay")->assertOk();
+        $this->verify = ['status' => 'abandoned'];
+        $this->travel(49)->hours();
+        app(CheckCollection::class)->handle(PaymentIntent::where('payable_id', $other['id'])->firstOrFail(), 'reconcile');
+        $this->assertNull(Order::findOrFail($other['id'])->attention);
     }
 
     public function test_the_seller_and_strangers_cannot_see_an_unpaid_order(): void

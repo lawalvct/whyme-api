@@ -4,6 +4,7 @@ namespace App\Modules\Ledger\Services;
 
 use App\Modules\Ledger\Models\LedgerEntry;
 use App\Modules\Ledger\Support\Accounts;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -60,7 +61,7 @@ class FundingCover
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<LedgerEntry>  $query
+     * @param  Builder<LedgerEntry>  $query
      */
     private function sum($query): int
     {

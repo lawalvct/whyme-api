@@ -179,5 +179,4 @@ class ApproveRelease
             Accounts::COMMISSION_REVENUE => -$payout->commission_kobo,
         ], orderId: $payout->order_id, memo: 'Released to seller');
     }
-
 }

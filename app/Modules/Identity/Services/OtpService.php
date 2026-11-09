@@ -144,10 +144,14 @@ class OtpService
 
     /**
      * The temporary fixed code (config whyme.otp.bypass_code) when it is set and
-     * allowed for this purpose; never for password reset.
+     * allowed for this purpose; never for password reset, and never in production, even
+     * if OTP_BYPASS_CODE is left in the live .env (Gate 7).
      */
     public static function bypassCode(?OtpPurpose $purpose = null): ?string
     {
+        if (app()->environment('production')) {
+            return null;
+        }
         $code = trim((string) config('whyme.otp.bypass_code'));
         // Never for password reset or payout bank details: anyone knowing the phone number
         // could take over the account or redirect a seller's money.
