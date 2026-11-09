@@ -9,6 +9,8 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Payments\Enums\RefundState;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Models\Refund;
+use App\Modules\Payouts\Enums\PayoutState;
+use App\Modules\Payouts\Models\Payout;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,6 +48,12 @@ class OrderResource extends JsonResource
             'title' => $this->title,
             'listing_id' => $this->listing_id,
             'thumb' => $snapshot['thumb'] ?? null,
+            /** The seller's approved returns policy when the order was placed. Null: standard WHY ME protection only. */
+            'refund_policy' => isset($snapshot['refund_policy']) && is_array($snapshot['refund_policy']) ? [
+                'accepts_returns' => (bool) ($snapshot['refund_policy']['accepts_returns'] ?? false),
+                'return_days' => isset($snapshot['refund_policy']['return_days']) ? (int) $snapshot['refund_policy']['return_days'] : null,
+                'conditions' => isset($snapshot['refund_policy']['conditions']) ? (string) $snapshot['refund_policy']['conditions'] : null,
+            ] : null,
             'other_party' => [
                 'name' => $role === 'seller' ? $this->buyer->publicName() : (string) ($snapshot['seller_name'] ?? $this->seller->publicName()),
             ],
@@ -57,7 +65,7 @@ class OrderResource extends JsonResource
             'total_kobo' => $this->total_kobo,
             'currency' => $this->currency,
             /** What the seller is owed on release. Null for the buyer. */
-            'seller_net_kobo' => $role === 'seller' ? (int) max(0, $this->sellerNetKobo() - $refunded) : null,
+            'seller_net_kobo' => $role === 'seller' ? $this->sellerNet($refunded) : null,
             /** @var 'pickup'|'delivery' */
             'fulfilment_method' => $this->fulfilment_method,
             'delivery' => $this->fulfilment_method === 'delivery' && $details !== null ? [
@@ -78,11 +86,27 @@ class OrderResource extends JsonResource
             'refunds' => $refunds->map(fn (Refund $r) => [
                 'id' => $r->id,
                 'amount_kobo' => $r->amount_kobo,
+                /** Paystack's checkout fee share, kept by Paystack and borne by the buyer. */
+                'fee_kobo' => $r->fee_kobo,
+                /** What reaches the buyer: amount less fee. */
+                'to_buyer_kobo' => $r->toBuyerKobo(),
                 'state' => $r->state->value,
                 'note' => $r->customer_note,
                 'requested_at' => $r->created_at?->toIso8601String(),
                 'completed_at' => $r->completed_at?->toIso8601String(),
             ])->values()->all(),
+            /** The seller's payout for this order: requested by the seller, or approved by WHY ME. Null for the buyer. */
+            'payout' => $role === 'seller' && $this->relationLoaded('latestPayout') && $this->showPayout($this->latestPayout) ? [
+                'state' => $this->latestPayout->state->value,
+                'paid' => $this->latestPayout->state === PayoutState::Succeeded,
+                'amount_kobo' => $this->latestPayout->amount_kobo,
+                'bank_name' => (string) ($this->latestPayout->account_snapshot['bank_name'] ?? ''),
+                'account_last4' => (string) ($this->latestPayout->account_snapshot['account_last4'] ?? ''),
+                'requested_at' => $this->latestPayout->requested_at?->toIso8601String(),
+                /** Why WHY ME declined the seller's request (state `cancelled`). */
+                'declined_reason' => $this->latestPayout->state === PayoutState::Cancelled ? $this->latestPayout->failure_reason : null,
+                'completed_at' => $this->latestPayout->completed_at?->toIso8601String(),
+            ] : null,
             /** The newest "Report a problem" on this order, active or not. */
             'dispute' => $this->latestDispute === null ? null : [
                 'id' => $this->latestDispute->id,
@@ -111,5 +135,30 @@ class OrderResource extends JsonResource
                     'at' => $e->created_at?->toIso8601String(),
                 ])->values()->all()),
         ];
+    }
+
+    /**
+     * What the seller is owed: what the buyer paid and keeps paid for (after refunds), less
+     * WHY ME's commission on that part. Commission is never charged on refunded money.
+     */
+    private function sellerNet(int $refunded): int
+    {
+        $kept = max(0, $this->subtotal_kobo + $this->delivery_fee_kobo - $refunded);
+        $commission = $this->commission_kobo <= 0 || $this->total_kobo <= 0
+            ? 0
+            : (int) min($this->commission_kobo, intdiv($this->commission_kobo * $kept + intdiv($this->total_kobo, 2), $this->total_kobo));
+
+        return $kept - $commission;
+    }
+
+    /** A live or paid payout, or a seller's request that WHY ME declined (the seller sees why). */
+    private function showPayout(?Payout $payout): bool
+    {
+        if ($payout === null) {
+            return false;
+        }
+
+        return $payout->state !== PayoutState::Cancelled
+            || ($payout->requested_at !== null && $payout->approved_at === null && $payout->failure_reason !== null);
     }
 }

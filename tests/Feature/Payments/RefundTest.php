@@ -107,8 +107,10 @@ class RefundTest extends TestCase
         [$order, $intent] = $this->paidOrder(['fulfilment_state' => 'cancelled', 'attention' => 'refund_due']);
 
         $refund = $this->refund($intent, self::TOTAL);
+        // Paystack keeps its checkout fee and the buyer bears it (DEC09): it goes out as amount less fee.
+        $this->assertSame(21_750, $refund->fee_kobo);
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/refund')
-            && $r['transaction'] === $intent->id && $r['amount'] === self::TOTAL && $r['reference'] === $refund->id);
+            && $r['transaction'] === $intent->id && $r['amount'] === self::TOTAL - 21_750 && $r['reference'] === $refund->id);
         $this->assertSame('processing', $refund->state->value);
         $this->assertSame('refund_reserved', $order->fresh()->funds_state->value);
         $this->assertSame(0, LedgerEntry::where('ledger_transaction_id', '!=', null)->where('account', 'customer_funds_held')->where('amount_kobo', '>', 0)->count(), 'Nothing posted before Paystack confirms.');
@@ -122,12 +124,17 @@ class RefundTest extends TestCase
         $this->assertNull($order->attention);
         $this->assertSame(0, app(Balances::class)->held($order->id));
         $this->assertSame(0, (int) LedgerEntry::sum('amount_kobo'));
+        // The fee came back out of the buyer's money: WHY ME's fee expense is recovered in full.
+        $this->assertSame(0, (int) LedgerEntry::where('account', 'processing_fees')->sum('amount_kobo'));
+        $this->assertSame(0, (int) LedgerEntry::where('account', 'gateway_balance:paystack')->sum('amount_kobo'));
 
         Sanctum::actingAs($this->buyer);
         $this->getJson("/api/v1/orders/{$order->id}")
             ->assertJsonPath('data.funds_state', 'refunded')
             ->assertJsonPath('data.refunds.0.state', 'succeeded')
             ->assertJsonPath('data.refunds.0.amount_kobo', self::TOTAL)
+            ->assertJsonPath('data.refunds.0.fee_kobo', 21_750)
+            ->assertJsonPath('data.refunds.0.to_buyer_kobo', self::TOTAL - 21_750)
             ->assertJsonPath('data.refunds.0.note', 'Refund for WHY ME order');
     }
 
@@ -136,7 +143,11 @@ class RefundTest extends TestCase
         [$order, $intent] = $this->paidOrder(['fulfilment_state' => 'completed', 'funds_state' => 'refund_reserved', 'attention' => 'refund_due']);
         $this->createStatus = 'processed';
 
-        $this->assertSame('succeeded', $this->refund($intent, 400_000)->state->value);
+        $refund = $this->refund($intent, 400_000);
+        $this->assertSame('succeeded', $refund->state->value);
+        // The fee share is proportional: 400,000 of 1,450,000 carries 6,000 of the 21,750 fee.
+        $this->assertSame(6_000, $refund->fee_kobo);
+        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/refund') && $r['amount'] === 394_000);
 
         $order->refresh();
         $this->assertSame('release_eligible', $order->funds_state->value);
@@ -154,9 +165,11 @@ class RefundTest extends TestCase
         $this->assertRefused(fn () => $this->refund($intent, self::TOTAL + 1), 'refund_amount_invalid');
 
         $this->createStatus = 'processed';
-        $this->refund($intent, 1_000_000);
+        $this->assertSame(15_000, $this->refund($intent, 1_000_000)->fee_kobo);
         $this->assertRefused(fn () => $this->refund($intent, 500_000), 'refund_amount_invalid'); // only 450,000 left
-        $this->refund($intent, 450_000);
+        // Never more than the fee Paystack took, across every refund on the payment.
+        $this->assertSame(6_750, $this->refund($intent, 450_000)->fee_kobo);
+        $this->assertSame(21_750, (int) Refund::where('payment_intent_id', $intent->id)->sum('fee_kobo'));
         $this->assertSame('refunded', $order->fresh()->funds_state->value);
         $this->assertRefused(fn () => $this->refund($intent, 1), 'refund_amount_invalid');
 

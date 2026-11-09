@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -100,6 +101,28 @@ class Listing extends Model implements HasPublicMedia
     public function sellerProfiles(): HasMany
     {
         return $this->hasMany(Profile::class, 'user_id', 'seller_id');
+    }
+
+    /**
+     * The seller's return and refund policy for this listing (shown to buyers once approved).
+     *
+     * @return HasOne<RefundPolicy, $this>
+     */
+    public function refundPolicy(): HasOne
+    {
+        return $this->hasOne(RefundPolicy::class);
+    }
+
+    /**
+     * The approved policy's terms, or null (standard WHY ME protection only).
+     *
+     * @return array{accepts_returns: bool, return_days: int|null, conditions: string|null}|null
+     */
+    public function approvedRefundTerms(): ?array
+    {
+        $policy = $this->refundPolicy;
+
+        return $policy !== null && $policy->isApproved() ? $policy->terms() : null;
     }
 
     /**

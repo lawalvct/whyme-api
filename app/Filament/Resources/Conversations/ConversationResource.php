@@ -116,12 +116,12 @@ class ConversationResource extends Resource
                 TernaryFilter::make('closed')
                     ->label('Closed')
                     ->queries(
-                        true: fn (Builder $q) => $q->whereNotNull('closed_at'),
-                        false: fn (Builder $q) => $q->whereNull('closed_at'),
+                        true: fn (Builder $query) => $query->whereNotNull('closed_at'),
+                        false: fn (Builder $query) => $query->whereNull('closed_at'),
                     ),
                 Filter::make('has_held')
                     ->label('Has held messages')
-                    ->query(fn (Builder $q) => $q->whereHas('messages', fn (Builder $m) => $m->where('status', MessageStatus::Held))),
+                    ->query(fn (Builder $query) => $query->whereHas('messages', fn (Builder $m) => $m->where('status', MessageStatus::Held))),
             ])
             ->recordActions([
                 Action::make('open')

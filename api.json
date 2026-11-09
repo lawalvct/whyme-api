@@ -2748,6 +2748,593 @@
                 }
             }
         },
+        "/v1/banks": {
+            "get": {
+                "operationId": "banks.index",
+                "summary": "Banks a payout can go to, as `{ code, name }`, alphabetical",
+                "tags": [
+                    "Payout"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/earnings": {
+            "get": {
+                "operationId": "me.earnings",
+                "summary": "Earnings by where the money is, and the latest payouts, newest first",
+                "tags": [
+                    "Payout"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "totals": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "awaiting_delivery_kobo": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "on_hold_kobo": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "awaiting_release_kobo": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "being_paid_kobo": {
+                                                            "type": "integer"
+                                                        },
+                                                        "paid_kobo": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "awaiting_delivery_kobo",
+                                                        "on_hold_kobo",
+                                                        "awaiting_release_kobo",
+                                                        "being_paid_kobo",
+                                                        "paid_kobo"
+                                                    ]
+                                                },
+                                                "payouts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/SellerPayoutResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "totals",
+                                                "payouts"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/orders/{order}/payout": {
+            "get": {
+                "operationId": "orders.payout.show",
+                "summary": "Seller: what they'll receive for a paid order, and why: the sale, refunds, WHY ME's\ncommission, the Paystack fees WHY ME pays, and the bank account it goes to. `can_request`\nsays whether \"Request payout\" is open; `blockers` lists what stops it",
+                "tags": [
+                    "Payout"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sale_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "refunded_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "commission_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "commission_bps": {
+                                                    "type": "integer"
+                                                },
+                                                "processing_fee_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "transfer_fee_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "you_receive_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "final": {
+                                                    "type": "boolean"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "account_last4": {
+                                                            "type": "string"
+                                                        },
+                                                        "account_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "account_last4",
+                                                        "account_name"
+                                                    ]
+                                                },
+                                                "request": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "state": {
+                                                            "type": "string"
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "state",
+                                                        "requested_at"
+                                                    ]
+                                                },
+                                                "can_request": {
+                                                    "type": "boolean"
+                                                },
+                                                "blockers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sale_kobo",
+                                                "refunded_kobo",
+                                                "commission_kobo",
+                                                "commission_bps",
+                                                "processing_fee_kobo",
+                                                "transfer_fee_kobo",
+                                                "you_receive_kobo",
+                                                "final",
+                                                "bank",
+                                                "request",
+                                                "can_request",
+                                                "blockers"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "orders.payout.request",
+                "summary": "Seller: asks WHY ME to release this order's money, after seeing the breakdown. WHY ME\nstaff approve it (checking everything again); asking twice changes nothing",
+                "tags": [
+                    "Payout"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sale_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "refunded_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "commission_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "commission_bps": {
+                                                    "type": "integer"
+                                                },
+                                                "processing_fee_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "transfer_fee_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "you_receive_kobo": {
+                                                    "type": "integer"
+                                                },
+                                                "final": {
+                                                    "type": "boolean"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "account_last4": {
+                                                            "type": "string"
+                                                        },
+                                                        "account_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "account_last4",
+                                                        "account_name"
+                                                    ]
+                                                },
+                                                "request": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "state": {
+                                                            "type": "string"
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "state",
+                                                        "requested_at"
+                                                    ]
+                                                },
+                                                "can_request": {
+                                                    "type": "boolean"
+                                                },
+                                                "blockers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sale_kobo",
+                                                "refunded_kobo",
+                                                "commission_kobo",
+                                                "commission_bps",
+                                                "processing_fee_kobo",
+                                                "transfer_fee_kobo",
+                                                "you_receive_kobo",
+                                                "final",
+                                                "bank",
+                                                "request",
+                                                "can_request",
+                                                "blockers"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/payout-account": {
+            "get": {
+                "operationId": "me.payout-account.show",
+                "summary": "The seller's payout account (masked), or `null` when there isn't one yet",
+                "tags": [
+                    "Payout"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PayoutAccountResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "me.payout-account.save",
+                "summary": "Saves the payout account after checking the code and the account name with the bank.\nA change waits a cooling-off period before the next payout",
+                "tags": [
+                    "Payout"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayoutAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`PayoutAccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PayoutAccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/payout-account/lookup": {
+            "post": {
+                "operationId": "me.payout-account.lookup",
+                "summary": "The bank's name for an account, to show before the seller confirms it. Nothing is saved",
+                "tags": [
+                    "Payout"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayoutAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "account_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "account_name"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/payout-account/code": {
+            "post": {
+                "operationId": "me.payout-account.code",
+                "summary": "Sends the code that confirms adding or changing the payout account",
+                "tags": [
+                    "Payout"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "channel": {
+                                                            "type": "string",
+                                                            "const": "sms"
+                                                        },
+                                                        "sent_to": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "channel",
+                                                        "sent_to"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "channel": {
+                                                            "type": "string",
+                                                            "const": "email"
+                                                        },
+                                                        "sent_to": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "channel",
+                                                        "sent_to"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/me/phone/code": {
             "post": {
                 "operationId": "me.phone.code",
@@ -4877,6 +5464,35 @@
                             "null"
                         ]
                     },
+                    "refund_policy": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The seller's approved returns policy when the order was placed. Null: standard WHY ME protection only.",
+                        "properties": {
+                            "accepts_returns": {
+                                "type": "boolean"
+                            },
+                            "return_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "conditions": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "accepts_returns",
+                            "return_days",
+                            "conditions"
+                        ]
+                    },
                     "other_party": {
                         "type": "object",
                         "properties": {
@@ -5028,6 +5644,14 @@
                                 "amount_kobo": {
                                     "type": "integer"
                                 },
+                                "fee_kobo": {
+                                    "type": "integer",
+                                    "description": "Paystack's checkout fee share, kept by Paystack and borne by the buyer."
+                                },
+                                "to_buyer_kobo": {
+                                    "type": "integer",
+                                    "description": "What reaches the buyer: amount less fee."
+                                },
                                 "state": {
                                     "type": "string",
                                     "enum": [
@@ -5060,12 +5684,79 @@
                             "required": [
                                 "id",
                                 "amount_kobo",
+                                "fee_kobo",
+                                "to_buyer_kobo",
                                 "state",
                                 "note",
                                 "requested_at",
                                 "completed_at"
                             ]
                         }
+                    },
+                    "payout": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The seller's payout for this order: requested by the seller, or approved by WHY ME. Null for the buyer.",
+                        "properties": {
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "requested",
+                                    "pending_approval",
+                                    "queued",
+                                    "processing",
+                                    "succeeded",
+                                    "failed",
+                                    "needs_funding",
+                                    "reversed",
+                                    "reconciliation_required",
+                                    "cancelled"
+                                ]
+                            },
+                            "paid": {
+                                "type": "boolean"
+                            },
+                            "amount_kobo": {
+                                "type": "integer"
+                            },
+                            "bank_name": {
+                                "type": "string"
+                            },
+                            "account_last4": {
+                                "type": "string"
+                            },
+                            "requested_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "declined_reason": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Why WHY ME declined the seller's request (state `cancelled`)."
+                            },
+                            "completed_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "paid",
+                            "amount_kobo",
+                            "bank_name",
+                            "account_last4",
+                            "requested_at",
+                            "declined_reason",
+                            "completed_at"
+                        ]
                     },
                     "dispute": {
                         "type": [
@@ -5182,6 +5873,7 @@
                     "title",
                     "listing_id",
                     "thumb",
+                    "refund_policy",
                     "other_party",
                     "quantity",
                     "unit_price_kobo",
@@ -5197,6 +5889,7 @@
                     "funds_state",
                     "payment",
                     "refunds",
+                    "payout",
                     "dispute",
                     "can_report_problem",
                     "paid_at",
@@ -5286,6 +5979,51 @@
                         "type": [
                             "string",
                             "null"
+                        ]
+                    },
+                    "refund_policy": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The seller's returns policy and WHY ME's review of it. Null when there isn't one.",
+                        "properties": {
+                            "accepts_returns": {
+                                "type": "boolean"
+                            },
+                            "return_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "conditions": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "pending",
+                                    "approved",
+                                    "rejected"
+                                ]
+                            },
+                            "review_note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "accepts_returns",
+                            "return_days",
+                            "conditions",
+                            "state",
+                            "review_note"
                         ]
                     },
                     "photos": {
@@ -5409,6 +6147,7 @@
                     "fulfilment",
                     "service_area_ids",
                     "availability_note",
+                    "refund_policy",
                     "photos",
                     "version",
                     "submitted_at",
@@ -5720,6 +6459,71 @@
                 },
                 "title": "PayOrderRequest"
             },
+            "PayoutAccountRequest": {
+                "type": "object",
+                "description": "A Nigerian bank account (NUBAN: 10 digits) and, when saving, the code sent to the seller.",
+                "properties": {
+                    "bank_code": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "pattern": "^\\d{10}$"
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "bank_code",
+                    "account_number"
+                ],
+                "title": "PayoutAccountRequest"
+            },
+            "PayoutAccountResource": {
+                "type": "object",
+                "properties": {
+                    "bank_code": {
+                        "type": "string"
+                    },
+                    "bank_name": {
+                        "type": "string"
+                    },
+                    "account_last4": {
+                        "type": "string"
+                    },
+                    "account_name": {
+                        "type": "string"
+                    },
+                    "verified_at": {
+                        "type": "string"
+                    },
+                    "payouts_allowed_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Payouts wait until then after a change (cooling-off). Null when there's no wait."
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "bank_code",
+                    "bank_name",
+                    "account_last4",
+                    "account_name",
+                    "verified_at",
+                    "payouts_allowed_from",
+                    "updated_at"
+                ],
+                "title": "PayoutAccountResource"
+            },
             "PlaceOrderRequest": {
                 "type": "object",
                 "description": "Placing the order: the quote fields, delivery details when it is delivered, and the\nbuyer's acknowledgement of the WHY ME Protected Payment terms (FIN07).",
@@ -5837,6 +6641,35 @@
                         "type": [
                             "string",
                             "null"
+                        ]
+                    },
+                    "refund_policy": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The seller's returns policy, once WHY ME approved it. Null: standard WHY ME protection only.",
+                        "properties": {
+                            "accepts_returns": {
+                                "type": "boolean"
+                            },
+                            "return_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "conditions": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "accepts_returns",
+                            "return_days",
+                            "conditions"
                         ]
                     },
                     "photos": {
@@ -5966,6 +6799,7 @@
                     "fulfilment",
                     "service_area_ids",
                     "availability_note",
+                    "refund_policy",
                     "photos",
                     "category",
                     "location",
@@ -6278,7 +7112,8 @@
                         "enum": [
                             "register",
                             "reset_password",
-                            "new_device"
+                            "new_device",
+                            "payout_account"
                         ]
                     },
                     "channel": {
@@ -6434,6 +7269,73 @@
                 ],
                 "title": "SaveProfileRequest"
             },
+            "SellerPayoutResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "order_id": {
+                        "type": "string"
+                    },
+                    "order_number": {
+                        "type": "string"
+                    },
+                    "amount_kobo": {
+                        "type": "integer"
+                    },
+                    "state": {
+                        "type": "string",
+                        "description": "Shown to the seller as: asked for (requested), on its way (pending_approval, queued, processing, needs_funding, reconciliation_required), paid, or being retried (failed, reversed).",
+                        "enum": [
+                            "requested",
+                            "pending_approval",
+                            "queued",
+                            "processing",
+                            "succeeded",
+                            "failed",
+                            "needs_funding",
+                            "reversed",
+                            "reconciliation_required",
+                            "cancelled"
+                        ]
+                    },
+                    "paid": {
+                        "type": "boolean"
+                    },
+                    "bank_name": {
+                        "type": "string"
+                    },
+                    "account_last4": {
+                        "type": "string"
+                    },
+                    "approved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "completed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "order_id",
+                    "order_number",
+                    "amount_kobo",
+                    "state",
+                    "paid",
+                    "bank_name",
+                    "account_last4",
+                    "approved_at",
+                    "completed_at"
+                ],
+                "title": "SellerPayoutResource"
+            },
             "SendMessageRequest": {
                 "type": "object",
                 "properties": {
@@ -6550,6 +7452,36 @@
                             "null"
                         ],
                         "maxLength": 200
+                    },
+                    "refund_policy": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Returns and refunds, reviewed by WHY ME before buyers see it. null removes it.",
+                        "properties": {
+                            "accepts_returns": {
+                                "type": "boolean"
+                            },
+                            "return_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 30
+                            },
+                            "conditions": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
+                            }
+                        },
+                        "required": [
+                            "accepts_returns"
+                        ]
                     },
                     "photo_ids": {
                         "type": "array",
@@ -6703,6 +7635,36 @@
                             "null"
                         ],
                         "maxLength": 200
+                    },
+                    "refund_policy": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Returns and refunds, reviewed by WHY ME before buyers see it. null removes it.",
+                        "properties": {
+                            "accepts_returns": {
+                                "type": "boolean"
+                            },
+                            "return_days": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 30
+                            },
+                            "conditions": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
+                            }
+                        },
+                        "required": [
+                            "accepts_returns"
+                        ]
                     },
                     "photo_ids": {
                         "type": "array",

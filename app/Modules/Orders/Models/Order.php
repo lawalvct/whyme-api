@@ -11,6 +11,7 @@ use App\Modules\Orders\Enums\FulfilmentState;
 use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Models\Refund;
+use App\Modules\Payouts\Models\Payout;
 use App\Modules\Taxonomy\Models\Location;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * and funds states. Amounts are kobo and computed by the server, never sent by apps.
  * States change only through the Orders actions, which lock the row and log an event.
  *
- * @property array{listing_version?: int, description?: string, category?: array<string, string>, location?: string|null, seller_name?: string, thumb?: string|null, terms_version?: string} $snapshot
+ * @property array{listing_version?: int, description?: string, category?: array<string, string>, location?: string|null, seller_name?: string, thumb?: string|null, terms_version?: string, refund_policy?: array{accepts_returns: bool, return_days: int|null, conditions: string|null}|null} $snapshot
  * @property array{address?: string, note?: string|null}|null $delivery_details
  */
 class Order extends Model
@@ -152,6 +153,16 @@ class Order extends Model
     public function refunds(): HasMany
     {
         return $this->hasMany(Refund::class, 'payable_id')->where('payable_type', 'order')->latest('id');
+    }
+
+    /**
+     * The newest payout of this order's money to the seller (Payouts module).
+     *
+     * @return HasOne<Payout, $this>
+     */
+    public function latestPayout(): HasOne
+    {
+        return $this->hasOne(Payout::class)->latestOfMany();
     }
 
     /**

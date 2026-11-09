@@ -149,7 +149,9 @@ class OtpService
     public static function bypassCode(?OtpPurpose $purpose = null): ?string
     {
         $code = trim((string) config('whyme.otp.bypass_code'));
-        if (! preg_match('/^\d{6}$/', $code) || $purpose === OtpPurpose::ResetPassword) {
+        // Never for password reset or payout bank details: anyone knowing the phone number
+        // could take over the account or redirect a seller's money.
+        if (! preg_match('/^\d{6}$/', $code) || in_array($purpose, [OtpPurpose::ResetPassword, OtpPurpose::PayoutAccount], true)) {
             return null;
         }
 

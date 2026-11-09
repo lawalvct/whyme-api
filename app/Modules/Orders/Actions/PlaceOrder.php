@@ -58,6 +58,8 @@ class PlaceOrder
                 'seller_name' => $listing->sellerProfile()?->display_name ?? $listing->seller->publicName(),
                 'thumb' => $this->thumb($listing),
                 'terms_version' => $terms->version,
+                // The seller's approved returns policy, as it was when the buyer paid (ORD01).
+                'refund_policy' => $listing->approvedRefundTerms(),
             ],
             'quantity' => $quote['quantity'],
             'unit_price_kobo' => $quote['unit_price_kobo'],
@@ -65,6 +67,7 @@ class PlaceOrder
             'delivery_fee_kobo' => $quote['delivery_fee_kobo'],
             'buyer_fee_kobo' => $quote['buyer_fee_kobo'],
             'total_kobo' => $quote['total_kobo'],
+            'commission_kobo' => $this->checkout->commissionFor($quote['subtotal_kobo']),
             'currency' => $quote['currency'],
             'fulfilment_method' => $quote['fulfilment_method'],
             'delivery_location_id' => $delivery['location_id'] ?? null,

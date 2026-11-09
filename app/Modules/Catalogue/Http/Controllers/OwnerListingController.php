@@ -33,7 +33,7 @@ class OwnerListingController
             'status' => ['nullable', Rule::enum(ListingStatus::class)],
         ]);
 
-        $listings = Listing::with('photos')->where('seller_id', $request->user()->getKey())
+        $listings = Listing::with(['photos', 'refundPolicy'])->where('seller_id', $request->user()->getKey())
             ->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('kind', $kind))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->orderByDesc('updated_at')

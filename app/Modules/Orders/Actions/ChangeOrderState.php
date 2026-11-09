@@ -135,7 +135,7 @@ class ChangeOrderState
 
     private function conflict(Order $fresh, string $code): ApiException
     {
-        $fresh->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'events']);
+        $fresh->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'latestPayout', 'events']);
 
         return new ApiException($code, 409, data: [
             'data' => OrderResource::make($fresh)->resolve(request() ?? Request::capture()),

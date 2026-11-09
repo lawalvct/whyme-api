@@ -7,8 +7,11 @@ use App\Modules\Payments\Data\CheckoutSession;
 use App\Modules\Payments\Data\CollectionResult;
 use App\Modules\Payments\Data\GatewayEvent;
 use App\Modules\Payments\Data\RefundResult;
+use App\Modules\Payments\Data\ResolvedAccount;
+use App\Modules\Payments\Data\TransferResult;
 use App\Modules\Payments\Enums\CollectionStatus;
 use App\Modules\Payments\Enums\RefundStatus;
+use App\Modules\Payments\Enums\TransferStatus;
 use App\Modules\Payments\Exceptions\GatewayRejected;
 use App\Modules\Payments\Exceptions\GatewayUnavailable;
 use App\Modules\Payments\Exceptions\InvalidWebhook;
@@ -110,7 +113,8 @@ class PaystackGateway implements PaymentGateway
     {
         $response = $this->send(fn (PendingRequest $http) => $http->post('/refund', array_filter([
             'transaction' => $intent->getKey(),
-            'amount' => $refund->amount_kobo,
+            // What the buyer receives: Paystack keeps its checkout fee share, which the buyer bears.
+            'amount' => $refund->toBuyerKobo(),
             'currency' => $refund->currency,
             // Ours, so a retry after a timeout finds the same refund instead of making a second one.
             'reference' => $refund->getKey(),
@@ -170,6 +174,147 @@ class PaystackGateway implements PaymentGateway
             gatewayStatus: $gatewayStatus,
             expectedAt: $this->time($data['expected_at'] ?? null),
             refundedAt: $this->time($data['refunded_at'] ?? null),
+        );
+    }
+
+    public function banks(): array
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->get('/bank', ['currency' => 'NGN', 'perPage' => 200]));
+        if (! $response->successful() || $response->json('status') !== true) {
+            throw new GatewayUnavailable('Paystack bank list failed: HTTP '.$response->status());
+        }
+
+        $banks = [];
+        // Test keys can resolve only 3 real accounts a day; Paystack's own test bank has no limit.
+        if (str_starts_with((string) ($this->config['secret_key'] ?? ''), 'sk_test_')) {
+            $banks['001'] = 'Test Bank (Paystack test mode)';
+        }
+        foreach ((array) $response->json('data', []) as $bank) {
+            if (is_array($bank) && ($bank['active'] ?? true) && isset($bank['code'], $bank['name'])) {
+                $banks[(string) $bank['code']] = (string) $bank['name'];
+            }
+        }
+
+        return $banks;
+    }
+
+    public function resolveAccount(string $bankCode, string $accountNumber): ResolvedAccount
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->get('/bank/resolve', [
+            'account_number' => $accountNumber,
+            'bank_code' => $bankCode,
+        ]));
+
+        // 429 is a limit (e.g. test mode's 3 lookups a day), not a missing account.
+        if ($response->status() >= 500 || $response->status() === 429) {
+            throw new GatewayUnavailable('Paystack account lookup failed: HTTP '.$response->status().' '.$response->json('message'));
+        }
+        if (! $response->successful() || $response->json('status') !== true || ! is_string($response->json('data.account_name'))) {
+            throw new GatewayRejected((string) ($response->json('message') ?? 'Account not found'));
+        }
+
+        return new ResolvedAccount(
+            accountNumber: (string) $response->json('data.account_number', $accountNumber),
+            accountName: (string) $response->json('data.account_name'),
+            bankCode: $bankCode,
+        );
+    }
+
+    public function createRecipient(string $name, string $accountNumber, string $bankCode): string
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->post('/transferrecipient', [
+            'type' => 'nuban',
+            'name' => $name,
+            'account_number' => $accountNumber,
+            'bank_code' => $bankCode,
+            'currency' => 'NGN',
+        ]));
+
+        if ($response->status() >= 500) {
+            throw new GatewayUnavailable('Paystack recipient failed: HTTP '.$response->status());
+        }
+        $code = $response->json('data.recipient_code');
+        if (! $response->successful() || $response->json('status') !== true || ! is_string($code)) {
+            throw new GatewayRejected((string) ($response->json('message') ?? 'Recipient refused'));
+        }
+
+        return $code;
+    }
+
+    public function transfer(string $reference, int $amountKobo, string $recipientCode, string $reason): TransferResult
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->post('/transfer', [
+            'source' => 'balance',
+            'amount' => $amountKobo,
+            'recipient' => $recipientCode,
+            // Ours: retrying with it after a timeout can never pay twice.
+            'reference' => $reference,
+            'reason' => mb_substr($reason, 0, 100),
+            'currency' => 'NGN',
+        ]));
+
+        if ($response->status() >= 500) {
+            throw new GatewayUnavailable('Paystack transfer failed: HTTP '.$response->status().' '.$response->json('message'));
+        }
+        if (! $response->successful() || $response->json('status') !== true || ! is_array($response->json('data'))) {
+            throw new GatewayRejected((string) ($response->json('message') ?? 'Transfer refused (HTTP '.$response->status().')'));
+        }
+
+        return $this->transferResult($response->json('data'), $reference);
+    }
+
+    public function verifyTransfer(string $reference): TransferResult
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->get('/transfer/verify/'.rawurlencode($reference)));
+
+        if ($response->status() === 404 || ($response->status() === 400 && str_contains(strtolower((string) $response->json('message')), 'not found'))) {
+            return new TransferResult(TransferStatus::NotFound, $reference);
+        }
+        if (! $response->successful() || $response->json('status') !== true || ! is_array($response->json('data'))) {
+            throw new GatewayUnavailable('Paystack transfer check failed: HTTP '.$response->status().' '.$response->json('message'));
+        }
+
+        return $this->transferResult($response->json('data'), $reference);
+    }
+
+    public function balance(): int
+    {
+        $response = $this->send(fn (PendingRequest $http) => $http->get('/balance'));
+        if (! $response->successful() || $response->json('status') !== true) {
+            throw new GatewayUnavailable('Paystack balance failed: HTTP '.$response->status());
+        }
+
+        foreach ((array) $response->json('data', []) as $row) {
+            if (is_array($row) && ($row['currency'] ?? null) === 'NGN') {
+                return (int) ($row['balance'] ?? 0);
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function transferResult(array $data, string $reference): TransferResult
+    {
+        $gatewayStatus = isset($data['status']) ? (string) $data['status'] : null;
+
+        return new TransferResult(
+            status: match ($gatewayStatus) {
+                'success' => TransferStatus::Succeeded,
+                'failed', 'abandoned', 'blocked', 'rejected' => TransferStatus::Failed,
+                'reversed' => TransferStatus::Reversed,
+                'otp' => TransferStatus::NeedsOtp,
+                // pending, received, processing, queued
+                default => TransferStatus::Pending,
+            },
+            reference: (string) ($data['reference'] ?? $reference),
+            transferCode: isset($data['transfer_code']) ? (string) $data['transfer_code'] : null,
+            amountKobo: isset($data['amount']) ? (int) $data['amount'] : null,
+            feesKobo: isset($data['fee_charged']) ? (int) $data['fee_charged'] : (isset($data['fees']) ? (int) $data['fees'] : null),
+            gatewayStatus: $gatewayStatus,
+            message: isset($data['gateway_response']) && is_string($data['gateway_response']) ? mb_substr($data['gateway_response'], 0, 255) : null,
         );
     }
 

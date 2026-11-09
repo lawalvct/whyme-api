@@ -50,6 +50,15 @@ class OwnerListingResource extends JsonResource
             'fulfilment' => $this->fulfilment ?? [],
             'service_area_ids' => $this->service_area_ids ?? [],
             'availability_note' => $this->availability_note,
+            /** The seller's returns policy and WHY ME's review of it. Null when there isn't one. */
+            'refund_policy' => $this->refundPolicy === null ? null : [
+                'accepts_returns' => $this->refundPolicy->accepts_returns,
+                'return_days' => $this->refundPolicy->return_days,
+                'conditions' => $this->refundPolicy->conditions,
+                /** @var 'pending'|'approved'|'rejected' */
+                'state' => $this->refundPolicy->state,
+                'review_note' => $this->refundPolicy->review_note,
+            ],
             'photos' => $photos,
             'version' => $this->version,
             'submitted_at' => $this->submitted_at?->toIso8601String(),

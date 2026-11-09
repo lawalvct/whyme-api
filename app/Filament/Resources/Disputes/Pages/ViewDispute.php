@@ -97,7 +97,7 @@ class ViewDispute extends ViewRecord
                 ->color('success')
                 ->visible($active)
                 ->modalHeading('Decide this case')
-                ->modalDescription('Choosing an outcome does not move money by itself: a refund or release follows as its own step. Both people see the outcome and your reason.')
+                ->modalDescription('Choosing an outcome does not move money by itself: a refund or release follows as its own step. A refund reaches the buyer less Paystack\'s checkout fee share, which the buyer bears. Both people see the outcome and your reason.')
                 ->schema([
                     Select::make('outcome')
                         ->label('Outcome')

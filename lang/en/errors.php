@@ -60,5 +60,11 @@ return [
     'dispute_refund_invalid' => 'A partial refund must be more than ₦0 and less than the order total.',
     'refund_not_allowed' => "This payment can't be refunded now: WHY ME no longer holds the money for it.",
     'refund_amount_invalid' => 'The refund must be more than ₦0 and no more than what is left on the payment.',
+    'release_blocked' => "This order's money can't be released yet. See the checks.",
+    'payout_exists' => 'A release for this order already exists.',
+    'second_approver_required' => 'Someone other than the first approver must give the second approval.',
+    'bank_unknown' => 'Choose your bank from the list.',
+    'bank_lookup_unavailable' => "We couldn't check the account with the bank just now. Please try again in a little while.",
+    'bank_account_not_found' => "The bank couldn't find that account number. Check the number and the bank.",
     'invalid_outcome' => "That outcome doesn't fit this order's current status.",
 ];

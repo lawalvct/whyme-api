@@ -39,7 +39,7 @@ class CreateListing
         }
 
         return DB::transaction(function () use ($seller, $data) {
-            $listing = new Listing([...Arr::except($data, ['photo_ids']), 'seller_id' => $seller->getKey()]);
+            $listing = new Listing([...Arr::except($data, ['photo_ids', 'refund_policy']), 'seller_id' => $seller->getKey()]);
             $listing->refreshSearchText();
 
             try {
@@ -51,6 +51,9 @@ class CreateListing
 
             if (! empty($data['photo_ids'])) {
                 $this->photos->replace($listing, 'photos', $data['photo_ids'], $this->limits->listing(), 'photo_ids');
+            }
+            if (array_key_exists('refund_policy', $data)) {
+                app(SaveRefundPolicy::class)->handle($listing, $data['refund_policy']);
             }
 
             return $listing;

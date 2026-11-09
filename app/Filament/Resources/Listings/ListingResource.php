@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Listings;
 use App\Filament\Concerns\RequiresStaffPermission;
 use App\Filament\Resources\Listings\Pages\ManageListings;
 use App\Modules\Catalogue\Actions\ModerateListing;
+use App\Modules\Catalogue\Actions\ReviewRefundPolicy;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Models\RefundPolicy;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Media\Models\Upload;
 use App\Modules\Media\Services\MediaUrls;
@@ -24,8 +26,10 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
@@ -58,9 +62,21 @@ class ListingResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = Listing::where('status', ListingStatus::PendingReview)->count();
+        $pending = Listing::where(fn (Builder $q) => self::waiting($q))->count();
 
         return $pending > 0 ? (string) $pending : null;
+    }
+
+    /**
+     * In review, or live with a returns policy waiting for staff. A draft's policy waits until
+     * the listing is submitted: buyers can't see either before then.
+     */
+    private static function waiting(Builder $query): void
+    {
+        $query->where('status', ListingStatus::PendingReview)
+            ->orWhere(fn (Builder $live) => $live
+                ->where('status', ListingStatus::Published)
+                ->whereHas('refundPolicy', fn (Builder $p) => $p->where('state', RefundPolicy::PENDING)));
     }
 
     public static function infolist(Schema $schema): Schema
@@ -91,6 +107,13 @@ class ListingResource extends Resource
                 TextEntry::make('location.name')->label('Location'),
                 TextEntry::make('seller.name')->label('Seller'),
                 TextEntry::make('status_reason')->label('Reason given to seller')->placeholder('-'),
+                TextEntry::make('returns_policy')
+                    ->label("Seller's returns policy")
+                    ->state(fn (Listing $record) => self::policyText($record))
+                    ->placeholder('None declared: WHY ME standard protection only')
+                    ->columnSpanFull(),
+                TextEntry::make('refundPolicy.state')->label('Returns policy review')->badge()->placeholder('-'),
+                TextEntry::make('refundPolicy.review_note')->label('Reason given for the policy')->placeholder('-'),
                 TextEntry::make('submitted_at')->dateTime()->placeholder('-'),
             ]);
     }
@@ -99,7 +122,7 @@ class ListingResource extends Resource
     {
         return $table
             ->defaultSort('submitted_at')
-            ->modifyQueryUsing(fn ($query) => $query->with(['seller', 'photos']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['seller', 'photos', 'refundPolicy']))
             ->columns([
                 ImageColumn::make('photo_thumbs')
                     ->label('Photos')
@@ -113,12 +136,30 @@ class ListingResource extends Resource
                 TextColumn::make('seller.name')->label('Seller')->searchable(['first_name', 'last_name']),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('moderation_flags')->label('Flags')->badge()->color('warning')->placeholder('-'),
+                TextColumn::make('refundPolicy.state')
+                    ->label('Returns policy')
+                    ->badge()
+                    ->color(fn (?string $state) => match ($state) {
+                        RefundPolicy::PENDING => 'warning',
+                        RefundPolicy::APPROVED => 'success',
+                        RefundPolicy::REJECTED => 'danger',
+                        default => 'gray',
+                    })
+                    ->tooltip(fn (Listing $record) => self::policyText($record))
+                    ->placeholder('-'),
                 TextColumn::make('submitted_at')->label('Submitted')->since()->sortable(),
             ])
             ->filters([
+                Filter::make('waiting')
+                    ->label('Waiting for review (listing or returns policy)')
+                    ->default()
+                    ->query(fn (Builder $query) => $query->where(fn (Builder $w) => self::waiting($w))),
                 SelectFilter::make('status')
-                    ->options(collect(ListingStatus::cases())->mapWithKeys(fn (ListingStatus $s) => [$s->value => str($s->value)->replace('_', ' ')->ucfirst()->toString()])->all())
-                    ->default(ListingStatus::PendingReview->value),
+                    ->options(collect(ListingStatus::cases())->mapWithKeys(fn (ListingStatus $s) => [$s->value => str($s->value)->replace('_', ' ')->ucfirst()->toString()])->all()),
+                SelectFilter::make('returns_policy')
+                    ->label('Returns policy')
+                    ->options([RefundPolicy::PENDING => 'Waiting', RefundPolicy::APPROVED => 'Approved', RefundPolicy::REJECTED => 'Rejected'])
+                    ->query(fn (Builder $query, array $data) => $data['value'] ? $query->whereHas('refundPolicy', fn (Builder $p) => $p->where('state', $data['value'])) : $query),
                 SelectFilter::make('kind')->options(['product' => 'Product', 'service' => 'Service']),
             ])
             ->recordActions([
@@ -146,6 +187,21 @@ class ListingResource extends Resource
                     ->requiresConfirmation()
                     ->visible(fn (Listing $record) => $record->status === ListingStatus::Hidden)
                     ->action(self::moderate(fn (ModerateListing $m, Listing $r, Admin $a) => $m->restore($r, $a), 'Listing restored')),
+                Action::make('approvePolicy')
+                    ->label('Approve returns policy')
+                    ->icon(Heroicon::OutlinedShieldCheck)
+                    ->color('success')
+                    ->visible(fn (Listing $record) => $record->refundPolicy?->state === RefundPolicy::PENDING)
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Listing $record) => 'Buyers will see: '.self::policyText($record).'. Check it is fair and clear. It never removes WHY ME protection.')
+                    ->action(fn (Listing $record) => self::reviewPolicy($record, fn (ReviewRefundPolicy $r, RefundPolicy $p, Admin $a) => $r->approve($p, $a, $p->version), 'Returns policy approved')),
+                Action::make('rejectPolicy')
+                    ->label('Reject returns policy')
+                    ->icon(Heroicon::OutlinedNoSymbol)
+                    ->color('danger')
+                    ->visible(fn (Listing $record) => $record->refundPolicy?->state === RefundPolicy::PENDING)
+                    ->schema([self::reasonField()])
+                    ->action(fn (Listing $record, array $data) => self::reviewPolicy($record, fn (ReviewRefundPolicy $r, RefundPolicy $p, Admin $a) => $r->reject($p, $a, $p->version, $data['reason']), 'Returns policy rejected')),
             ]);
     }
 
@@ -170,6 +226,32 @@ class ListingResource extends Resource
             ->filter()
             ->values()
             ->all();
+    }
+
+    private static function policyText(Listing $listing): ?string
+    {
+        $policy = $listing->refundPolicy;
+        if ($policy === null) {
+            return null;
+        }
+
+        $text = $policy->accepts_returns ? "Returns accepted within {$policy->return_days} days" : 'No returns';
+
+        return $policy->conditions ? "$text. {$policy->conditions}" : $text;
+    }
+
+    private static function reviewPolicy(Listing $listing, Closure $decision, string $done): void
+    {
+        $policy = $listing->refundPolicy;
+        if ($policy === null) {
+            return;
+        }
+        try {
+            $decision(app(ReviewRefundPolicy::class), $policy, auth('admin')->user());
+            Notification::make()->title($done)->success()->send();
+        } catch (ApiException) {
+            Notification::make()->title('The seller changed this policy meanwhile. Refresh and check it again.')->danger()->send();
+        }
     }
 
     private static function reasonField(): Textarea

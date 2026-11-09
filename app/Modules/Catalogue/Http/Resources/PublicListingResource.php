@@ -20,7 +20,7 @@ class PublicListingResource extends JsonResource
     /**
      * Relations every query feeding this resource should eager load.
      */
-    public const WITH = ['category', 'location', 'seller.capabilities', 'sellerProfiles', 'photos'];
+    public const WITH = ['category', 'location', 'seller.capabilities', 'sellerProfiles', 'photos', 'refundPolicy'];
 
     /**
      * @return array<string, mixed>
@@ -53,6 +53,8 @@ class PublicListingResource extends JsonResource
             'fulfilment' => $this->fulfilment ?? [],
             'service_area_ids' => $this->service_area_ids ?? [],
             'availability_note' => $this->availability_note,
+            /** The seller's returns policy, once WHY ME approved it. Null: standard WHY ME protection only. */
+            'refund_policy' => $this->approvedRefundTerms(),
             'photos' => $photos,
             'category' => [
                 'id' => $this->category_id,

@@ -65,6 +65,10 @@ return [
             // has one. Without it, the older x-paystack-signature (signed with the secret key) is checked.
             'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
             'timeout_seconds' => 15,
+            // Paystack's NGN transfer fees, which WHY ME pays (DEC09): [up to this amount, fee], in
+            // kobo; null means "anything above". Only for showing an estimate before a payout: the
+            // real fee comes back with the transfer.
+            'transfer_fees_kobo' => [[500_000, 1_000], [5_000_000, 2_500], [null, 5_000]],
         ],
     ],
 

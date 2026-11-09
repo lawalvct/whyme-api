@@ -26,6 +26,7 @@ class Refund extends Model
      */
     protected $attributes = [
         'state' => 'requested',
+        'fee_kobo' => 0,
         'currency' => 'NGN',
         'check_attempts' => 0,
         'version' => 1,
@@ -36,6 +37,7 @@ class Refund extends Model
         return [
             'state' => RefundState::class,
             'amount_kobo' => 'integer',
+            'fee_kobo' => 'integer',
             'check_attempts' => 'integer',
             'version' => 'integer',
             'expected_at' => 'datetime',
@@ -43,6 +45,15 @@ class Refund extends Model
             'last_checked_at' => 'datetime',
             'next_check_at' => 'datetime',
         ];
+    }
+
+    /**
+     * What the buyer actually receives: the amount taken off the order, less the share of
+     * Paystack's checkout fee Paystack keeps (borne by the buyer, owner's decision DEC09).
+     */
+    public function toBuyerKobo(): int
+    {
+        return $this->amount_kobo - $this->fee_kobo;
     }
 
     /**

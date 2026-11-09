@@ -20,6 +20,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 
@@ -42,7 +43,7 @@ class ViewOrder extends ViewRecord
                 ->modalHeading('Refund the buyer')
                 ->modalDescription(fn (Order $record) => ($record->latestDispute?->outcome === DisputeOutcome::Release
                     ? 'Careful: this order\'s dispute was decided as RELEASE TO THE SELLER. Refund only if that decision has changed. '
-                    : '').'Sent through Paystack to the card or account that paid. Up to '.$this->naira($this->refundable($record)).' can be refunded. It counts as done only when Paystack confirms it.')
+                    : '').'Sent through Paystack to the card or account that paid. Up to '.$this->naira($this->refundable($record)).' can be refunded. Paystack keeps its checkout fee on the refunded part, and the buyer bears it: it comes off what they receive. It counts as done only when Paystack confirms it.')
                 ->schema(fn (Order $record) => [
                     Select::make('payment')
                         ->label('Payment')
@@ -56,7 +57,9 @@ class ViewOrder extends ViewRecord
                         ->required()
                         ->numeric()
                         ->minValue(1)
-                        ->default($this->suggested($record) / 100),
+                        ->default($this->suggested($record) / 100)
+                        ->live(onBlur: true)
+                        ->helperText(fn (Get $get) => $this->feeHint($record, $get('payment'), $get('amount_naira'))),
                     Textarea::make('reason')
                         ->label('Reason (staff only)')
                         ->placeholder('e.g. Seller declined: out of stock. / Dispute decided: one item missing.')
@@ -114,6 +117,19 @@ class ViewOrder extends ViewRecord
     private function refundable(Order $order): int
     {
         return max(0, app(Balances::class)->held($order->getKey()));
+    }
+
+    /** Paystack's fee share on this refund, which the buyer bears, and what reaches them. */
+    private function feeHint(Order $order, mixed $paymentId, mixed $amountNaira): ?string
+    {
+        $intent = is_string($paymentId) ? $this->payments($order)->firstWhere('id', $paymentId) : null;
+        $kobo = is_numeric($amountNaira) ? (int) round(((float) $amountNaira) * 100) : 0;
+        if ($intent === null || $kobo <= 0) {
+            return null;
+        }
+        $fee = app(StartRefund::class)->feeShare($intent, $kobo);
+
+        return 'Paystack keeps '.$this->naira($fee).' (its checkout fee share, borne by the buyer). The buyer receives '.$this->naira(max(0, $kobo - $fee)).'.';
     }
 
     /** What a dispute decided, or everything still held. */

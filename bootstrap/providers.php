@@ -8,6 +8,7 @@ use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Messaging\MessagingServiceProvider;
 use App\Modules\Orders\OrdersServiceProvider;
 use App\Modules\Payments\PaymentsServiceProvider;
+use App\Modules\Payouts\PayoutsServiceProvider;
 use App\Modules\Platform\PlatformServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
@@ -23,5 +24,6 @@ return [
     PaymentsServiceProvider::class,
     OrdersServiceProvider::class,
     DisputesServiceProvider::class,
+    PayoutsServiceProvider::class,
     AdminPanelProvider::class,
 ];

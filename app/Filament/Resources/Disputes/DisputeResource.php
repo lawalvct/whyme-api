@@ -128,10 +128,10 @@ class DisputeResource extends Resource
                 Filter::make('active')
                     ->label('Active')
                     ->default()
-                    ->query(fn (Builder $q) => $q->whereNotNull('active_order_id')),
+                    ->query(fn (Builder $query) => $query->whereNotNull('active_order_id')),
                 Filter::make('mine')
                     ->label('Handled by me')
-                    ->query(fn (Builder $q) => $q->where('assigned_to', auth('admin')->id())),
+                    ->query(fn (Builder $query) => $query->where('assigned_to', auth('admin')->id())),
                 SelectFilter::make('state')
                     ->options(collect(DisputeState::cases())->mapWithKeys(fn (DisputeState $s) => [$s->value => $s->value])->all()),
                 SelectFilter::make('category')

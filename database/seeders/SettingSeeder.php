@@ -19,6 +19,14 @@ class SettingSeeder extends Seeder
             'listings.cap.basic.product' => [5, true, 'Active product listings on the free Vendor Basic plan (PRD §12).'],
             'listings.cap.basic.service' => [3, true, 'Active service listings on the free Service Provider Basic plan (PRD §12).'],
             'listings.max_photos.basic' => [5, true, 'Photos per listing on the free plans (MON01, DEC12: proposed, owner to confirm).'],
+            // What WHY ME keeps from each sale, in basis points (100 = 1%). 0 until the owner decides (MON07, DEC09).
+            // Public so the apps can tell sellers what they'll receive before they sell.
+            'orders.commission_bps' => [0, true, 'Commission on each sale, in basis points (100 = 1%). Orders keep the rate they were placed with.'],
+            // Payouts (docs/01 §8.3, §8.6). Placeholders until the owner decides (DEC15, DEC24).
+            'payouts.second_approval_above_kobo' => [50_000_000, false, 'Releases above this amount (kobo; ₦500,000 by default) need a second approver with payouts.approve_high.'],
+            'payouts.cooling_off_hours' => [24, false, 'Hours a seller waits for their next payout after changing their bank account (DEC15).'],
+            // STA02: release needs a verified seller. Off locally until seller verification (TRU01) can be done in the admin.
+            'payouts.require_verified_seller' => [! app()->environment('local'), false, 'Release only to sellers whose documents WHY ME verified (STA02).'],
             'profiles.max_photos.basic' => [8, true, 'Shop or work photos on a free business or provider profile (MON01, DEC12: proposed, owner to confirm).'],
         ];
 

@@ -13,6 +13,18 @@ final class Accounts
 
     public const PROCESSING_FEES = 'processing_fees';
 
+    /** WHY ME's earned commission. Zero until the owner sets a rate (MON07, DEC09). */
+    public const COMMISSION_REVENUE = 'commission_revenue';
+
+    /** What the gateway charged to send payouts. */
+    public const TRANSFER_FEES = 'transfer_fees';
+
+    /** Released to a seller and owed to them until the transfer succeeds. */
+    public static function vendorPayable(string $sellerId): string
+    {
+        return 'vendor_payable:'.$sellerId;
+    }
+
     public static function gatewayBalance(string $gateway): string
     {
         return 'gateway_balance:'.$gateway;

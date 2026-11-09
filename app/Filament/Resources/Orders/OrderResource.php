@@ -143,7 +143,7 @@ class OrderResource extends Resource
             ->filters([
                 Filter::make('needs_staff')
                     ->label('Needs staff')
-                    ->query(fn (Builder $q) => $q->whereNotNull('attention')),
+                    ->query(fn (Builder $query) => $query->whereNotNull('attention')),
                 SelectFilter::make('attention')
                     ->label('Why')
                     ->options([

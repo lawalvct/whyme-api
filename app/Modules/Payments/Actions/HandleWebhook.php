@@ -3,6 +3,7 @@
 namespace App\Modules\Payments\Actions;
 
 use App\Modules\Payments\Data\GatewayEvent;
+use App\Modules\Payments\Events\TransferNotified;
 use App\Modules\Payments\Exceptions\InvalidWebhook;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Models\ProviderEvent;
@@ -56,6 +57,14 @@ class HandleWebhook
     {
         if ($event->isRefund()) {
             return $this->processRefund($gateway, $event);
+        }
+        if (str_starts_with($event->type, 'transfer.')) {
+            if ($event->reference === null) {
+                return 'unknown_transfer';
+            }
+            TransferNotified::dispatch($gateway, $event->reference);
+
+            return 'transfer_notified';
         }
         if (! $event->isCollection()) {
             return 'ignored';

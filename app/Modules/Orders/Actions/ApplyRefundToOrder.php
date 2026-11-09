@@ -56,14 +56,16 @@ class ApplyRefundToOrder implements TracksRefunds
     {
         $order = $this->lock($refund);
 
-        // The gateway sent the buyer's money back out of its balance (§8.5). Its processing fee
-        // isn't returned, so WHY ME bears it until the owner decides otherwise (DEC09).
+        // The gateway sent the buyer's money back out of its balance (§8.5), less its checkout fee
+        // share, which Paystack keeps and the buyer bears (DEC09): that part of WHY ME's fee
+        // expense is recovered from the buyer's money.
         $this->ledger->handle(
             kind: 'refund',
             key: 'refund:'.$refund->getKey(),
             lines: [
                 Accounts::CUSTOMER_FUNDS_HELD => $refund->amount_kobo,
-                Accounts::gatewayBalance($refund->gateway) => -$refund->amount_kobo,
+                Accounts::gatewayBalance($refund->gateway) => -$refund->toBuyerKobo(),
+                Accounts::PROCESSING_FEES => -$refund->fee_kobo,
             ],
             orderId: $order->getKey(),
             paymentIntentId: $refund->payment_intent_id,

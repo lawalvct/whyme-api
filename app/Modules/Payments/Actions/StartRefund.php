@@ -41,6 +41,10 @@ class StartRefund
             if ($amountKobo < 1 || $amountKobo > $this->refundable($locked)) {
                 throw ApiException::field('refund_amount_invalid', 'amount_kobo');
             }
+            $fee = $this->feeShare($locked, $amountKobo);
+            if ($amountKobo - $fee < 1) {
+                throw ApiException::field('refund_amount_invalid', 'amount_kobo');
+            }
 
             $refund = new Refund;
             $refund->forceFill([
@@ -49,6 +53,7 @@ class StartRefund
                 'payable_id' => $locked->payable_id,
                 'gateway' => $locked->gateway,
                 'amount_kobo' => $amountKobo,
+                'fee_kobo' => $fee,
                 'currency' => $locked->currency,
                 'reason' => $reason,
                 'customer_note' => $customerNote,
@@ -57,7 +62,7 @@ class StartRefund
             $refund->events()->create(['to_state' => RefundState::Requested->value, 'source' => 'staff', 'data' => ['approved_by' => $staff->getKey()], 'created_at' => now()]);
 
             $this->payables->refundHandler($locked->payable_type)->refundRequested($refund);
-            Audit::record('refund.requested', $refund, new: ['amount_kobo' => $amountKobo, 'reason' => $reason, 'payment' => $locked->getKey()], actor: $staff);
+            Audit::record('refund.requested', $refund, new: ['amount_kobo' => $amountKobo, 'fee_kobo' => $fee, 'to_buyer_kobo' => $amountKobo - $fee, 'reason' => $reason, 'payment' => $locked->getKey()], actor: $staff);
 
             return $refund;
         });
@@ -84,6 +89,27 @@ class StartRefund
         }
 
         return $this->check->apply($refund, $result, 'staff');
+    }
+
+    /**
+     * The part of Paystack's checkout fee that goes with this refund: Paystack keeps it, and the
+     * buyer bears it (DEC09). In proportion to the amount, and never more than Paystack charged
+     * on the payment across all its refunds.
+     */
+    public function feeShare(PaymentIntent $intent, int $amountKobo): int
+    {
+        $fees = (int) $intent->fees_kobo;
+        $paid = (int) $intent->paid_amount_kobo;
+        if ($fees <= 0 || $paid <= 0 || $amountKobo <= 0) {
+            return 0;
+        }
+
+        $already = (int) Refund::where('payment_intent_id', $intent->getKey())
+            ->where('state', '!=', RefundState::Failed)
+            ->sum('fee_kobo');
+        $share = intdiv($fees * min($amountKobo, $paid) + intdiv($paid, 2), $paid);
+
+        return max(0, min($share, $fees - $already));
     }
 
     /** What is still left to refund on this payment: paid, less every refund that isn't failed. */

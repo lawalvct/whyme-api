@@ -58,6 +58,12 @@ class UpdateListing
             $photosChanged = array_key_exists('photo_ids', $data)
                 && $this->photos->replace($fresh, 'photos', $data['photo_ids'] ?? [], $this->limits->listing(), 'photo_ids');
 
+            // The refund policy has its own review: changing it never sends the listing back to review.
+            if (array_key_exists('refund_policy', $data)) {
+                app(SaveRefundPolicy::class)->handle($fresh, $data['refund_policy']);
+                $fresh->unsetRelation('refundPolicy');
+            }
+
             $fresh->fill($changes);
             if (! $fresh->isDirty() && ! $photosChanged) {
                 return $fresh;

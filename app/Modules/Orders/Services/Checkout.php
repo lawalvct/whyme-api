@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\TermsVersion;
 use App\Modules\Identity\Models\User;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Features;
+use App\Modules\Platform\Services\Settings;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -20,7 +21,21 @@ class Checkout
     /** One vendor, one listing per order at launch (ORD02); a sane cap on quantity. */
     public const MAX_QUANTITY = 99;
 
-    public function __construct(private readonly Features $features) {}
+    public function __construct(
+        private readonly Features $features,
+        private readonly Settings $settings,
+    ) {}
+
+    /**
+     * WHY ME's commission on a sale at today's rate (Platform decisions, MON07). The order keeps
+     * it, so a later change of rate never touches orders already placed. Rounded half up.
+     */
+    public function commissionFor(int $subtotalKobo): int
+    {
+        $bps = max(0, (int) $this->settings->get('orders.commission_bps', 0));
+
+        return intdiv($subtotalKobo * $bps + 5_000, 10_000);
+    }
 
     /**
      * Checkout is open: switched on by the owner (Gate 2) and buyer terms published.
@@ -47,7 +62,7 @@ class Checkout
      */
     public function listing(User $buyer, string $listingId): Listing
     {
-        $listing = Listing::published()->with(['seller', 'category', 'location', 'photos', 'sellerProfiles'])->find($listingId);
+        $listing = Listing::published()->with(['seller', 'category', 'location', 'photos', 'sellerProfiles', 'refundPolicy'])->find($listingId);
 
         if ($listing === null) {
             throw ApiException::field('listing_unavailable', 'listing_id', 409);

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Orders;
 
 use App\Modules\Catalogue\Models\Listing;
+use App\Modules\Catalogue\Models\RefundPolicy;
 use App\Modules\Identity\Models\User;
 use App\Modules\Ledger\Models\LedgerEntry;
 use App\Modules\Ledger\Services\Balances;
@@ -140,6 +141,25 @@ class ProtectedCheckoutTest extends TestCase
         // A later price change doesn't touch the order (ORD01).
         $this->listing->forceFill(['price_kobo' => 2_000_000])->save();
         $this->getJson('/api/v1/orders/'.$first->json('data.id'))->assertJsonPath('data.unit_price_kobo', self::PRICE);
+    }
+
+    public function test_the_order_keeps_the_returns_policy_buyers_were_shown(): void
+    {
+        $policy = new RefundPolicy;
+        $policy->forceFill(['listing_id' => $this->listing->id, 'accepts_returns' => true, 'return_days' => 7, 'conditions' => 'Unused, sealed box.', 'state' => RefundPolicy::PENDING])->save();
+
+        // Not approved yet: buyers weren't shown it, so the order doesn't carry it.
+        $this->placeOrder(['quantity' => 1])->assertCreated()->assertJsonPath('data.refund_policy', null);
+
+        $policy->forceFill(['state' => RefundPolicy::APPROVED])->save();
+        $id = $this->placeOrder(['quantity' => 2])->assertCreated()
+            ->assertJsonPath('data.refund_policy.accepts_returns', true)
+            ->assertJsonPath('data.refund_policy.return_days', 7)
+            ->json('data.id');
+
+        // A later change to the policy doesn't touch the order.
+        $policy->forceFill(['accepts_returns' => false, 'return_days' => null, 'state' => RefundPolicy::PENDING])->save();
+        $this->getJson("/api/v1/orders/{$id}")->assertJsonPath('data.refund_policy.return_days', 7);
     }
 
     public function test_pay_opens_paystack_for_the_order_total_and_tapping_again_reuses_the_same_checkout(): void

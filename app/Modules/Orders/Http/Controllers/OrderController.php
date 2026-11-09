@@ -71,7 +71,7 @@ class OrderController
             ->when($selling,
                 fn ($q) => $q->where('seller_id', $user->getKey())->whereNotNull('paid_at'),
                 fn ($q) => $q->where('buyer_id', $user->getKey()))
-            ->with(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds'])
+            ->with(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'latestPayout'])
             ->orderByDesc('id')
             ->cursorPaginate(20);
 
@@ -201,6 +201,6 @@ class OrderController
 
     private function load(Order $order): Order
     {
-        return $order->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'events']);
+        return $order->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'latestPayout', 'events']);
     }
 }

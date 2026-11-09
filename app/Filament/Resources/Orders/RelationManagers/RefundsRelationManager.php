@@ -30,6 +30,14 @@ class RefundsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('id')->label('Reference')->copyable(),
                 TextColumn::make('amount_kobo')->label('Amount')->money('NGN', divideBy: 100),
+                TextColumn::make('fee_kobo')
+                    ->label('Paystack kept')
+                    ->tooltip('Paystack\'s checkout fee share on the refunded part. The buyer bears it (DEC09).')
+                    ->money('NGN', divideBy: 100),
+                TextColumn::make('to_buyer')
+                    ->label('To the buyer')
+                    ->state(fn (Refund $record) => $record->toBuyerKobo())
+                    ->money('NGN', divideBy: 100),
                 TextColumn::make('state')
                     ->badge()
                     ->color(fn (Refund $record) => match ($record->state) {

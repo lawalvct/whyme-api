@@ -18,7 +18,11 @@ return new class extends Migration
             $table->string('payable_type', 20);
             $table->ulid('payable_id');
             $table->string('gateway', 20);
+            // Taken off what WHY ME holds for the order.
             $table->unsignedBigInteger('amount_kobo');
+            // Paystack's checkout fee on that part, which Paystack keeps: borne by the buyer, so the
+            // buyer receives amount_kobo - fee_kobo (owner's decision, DEC09).
+            $table->unsignedBigInteger('fee_kobo')->default(0);
             $table->char('currency', 3)->default('NGN');
             // requested | processing | needs_attention | succeeded | failed
             $table->string('state', 30)->default('requested');
