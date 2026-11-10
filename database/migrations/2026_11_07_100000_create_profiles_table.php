@@ -18,6 +18,8 @@ return new class extends Migration
             $table->foreignUlid('user_id')->constrained()->restrictOnDelete();
             $table->string('kind', 20);
             $table->string('display_name', 120);
+            // The public address, /p/{slug}, made from the name (unique; old ones redirect).
+            $table->string('slug', 100)->unique();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('location_id')->constrained()->restrictOnDelete();
             $table->text('about')->nullable();

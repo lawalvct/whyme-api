@@ -4,11 +4,15 @@ use App\Modules\Catalogue\Http\Controllers\OwnerListingController;
 use App\Modules\Catalogue\Http\Controllers\OwnerProfileController;
 use App\Modules\Catalogue\Http\Controllers\PublicListingController;
 use App\Modules\Catalogue\Http\Controllers\PublicProfileController;
+use App\Modules\Catalogue\Http\Controllers\SitemapController;
 use App\Modules\Identity\Http\Middleware\EnsureAccountActive;
 use App\Modules\Identity\Http\Middleware\EnsurePhoneVerified;
 use Illuminate\Support\Facades\Route;
 
-// Guest browsing: published listings only (UX05).
+// Every published listing and seller page, for the website's sitemap.xml.
+Route::get('sitemap', [SitemapController::class, 'index'])->name('sitemap');
+
+// Guest browsing: published listings only (UX05). {listing} is the slug (or an older ID or slug).
 Route::prefix('listings')->name('listings.')->group(function () {
     Route::get('/', [PublicListingController::class, 'index'])->name('index');
     Route::get('{listing}', [PublicListingController::class, 'show'])->name('show');

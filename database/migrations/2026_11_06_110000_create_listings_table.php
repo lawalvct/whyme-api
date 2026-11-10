@@ -20,6 +20,8 @@ return new class extends Migration
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('location_id')->constrained()->restrictOnDelete();
             $table->string('title', 120);
+            // The public address, /listings/{slug}, made from the title (unique; old ones redirect).
+            $table->string('slug', 100)->unique();
             $table->text('description');
             // Product: the price. Service: an indicative "from" price; the quote sets the real charge (LST05).
             $table->unsignedBigInteger('price_kobo')->nullable();

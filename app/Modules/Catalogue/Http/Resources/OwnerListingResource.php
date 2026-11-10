@@ -43,6 +43,8 @@ class OwnerListingResource extends JsonResource
             'category_id' => $this->category_id,
             'location_id' => $this->location_id,
             'title' => $this->title,
+            /** The public address once published: /listings/{slug}. */
+            'slug' => $this->slug,
             'description' => $this->description,
             'price_kobo' => $this->price_kobo,
             'currency' => $this->currency,

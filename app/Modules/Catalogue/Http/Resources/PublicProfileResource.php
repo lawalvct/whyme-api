@@ -7,7 +7,6 @@ use App\Modules\Media\Models\Upload;
 use App\Modules\Media\Services\PublicMedia;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Str;
 
 /**
  * What anyone can see of a business or provider (LST03, LST04). There are no
@@ -41,7 +40,8 @@ class PublicProfileResource extends JsonResource
             'id' => $this->id,
             'kind' => $this->kind->value,
             // For readable web links (/b/{slug}-{id}); the ID is what identifies it.
-            'slug' => Str::slug($this->display_name) ?: 'profile',
+            /** The public address: /p/{slug}. */
+            'slug' => $this->slug,
             'display_name' => $this->display_name,
             'about' => $this->about,
             'availability_note' => $this->availability_note,

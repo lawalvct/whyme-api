@@ -5,6 +5,7 @@ namespace App\Modules\Catalogue\Models;
 use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Enums\ProfileStatus;
+use App\Modules\Catalogue\Models\Concerns\HasSlug;
 use App\Modules\Catalogue\Observers\ListingObserver;
 use App\Modules\Identity\Enums\VerificationState;
 use App\Modules\Identity\Models\User;
@@ -41,7 +42,22 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[ObservedBy(ListingObserver::class)]
 class Listing extends Model implements HasPublicMedia
 {
-    use HasUlids, InteractsWithMedia, SoftDeletes;
+    use HasSlug, HasUlids, InteractsWithMedia, SoftDeletes;
+
+    protected function slugSource(): string
+    {
+        return 'title';
+    }
+
+    protected static function slugType(): string
+    {
+        return 'listing';
+    }
+
+    protected static function slugFallback(): string
+    {
+        return 'item';
+    }
 
     /**
      * @var array<string, mixed>

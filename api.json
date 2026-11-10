@@ -3607,6 +3607,7 @@
         "/v1/listings/{listing}": {
             "get": {
                 "operationId": "listings.show",
+                "summary": "One published listing by its address: the slug, a slug it used before its title\nchanged, or its ID (older links). `slug` in the response is the current address;\nclients redirect there when it differs from what they asked for",
                 "tags": [
                     "PublicListing"
                 ],
@@ -3638,6 +3639,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -3790,6 +3794,7 @@
         "/v1/profiles/{profile}": {
             "get": {
                 "operationId": "profiles.show",
+                "summary": "One published page by its address: the slug, a slug it used before, or its ID. `slug`\nin the response is the current address; clients redirect there when it differs",
                 "tags": [
                     "PublicProfile"
                 ],
@@ -4359,6 +4364,83 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/sitemap": {
+            "get": {
+                "operationId": "sitemap",
+                "summary": "Published listings and seller pages: slug and last change, newest first",
+                "tags": [
+                    "Sitemap"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "listings": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "updated_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "slug",
+                                                            "updated_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "profiles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "slug": {
+                                                                "type": "string"
+                                                            },
+                                                            "updated_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "slug",
+                                                            "updated_at"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "listings",
+                                                "profiles"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5949,6 +6031,10 @@
                     "title": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string",
+                        "description": "The public address once published: /listings/{slug}."
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -6140,6 +6226,7 @@
                     "category_id",
                     "location_id",
                     "title",
+                    "slug",
                     "description",
                     "price_kobo",
                     "currency",
@@ -6193,6 +6280,10 @@
                     },
                     "display_name": {
                         "type": "string"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "The public address once published: /p/{slug}."
                     },
                     "category_id": {
                         "type": "integer"
@@ -6424,6 +6515,7 @@
                     "status_reason",
                     "moderation_flags",
                     "display_name",
+                    "slug",
                     "category_id",
                     "location_id",
                     "about",
@@ -6614,6 +6706,10 @@
                     "title": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string",
+                        "description": "The public address: /listings/{slug}."
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -6770,6 +6866,13 @@
                                     "null"
                                 ]
                             },
+                            "profile_slug": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Their page's address, /p/{slug}, when they have a published one."
+                            },
                             "verified": {
                                 "type": "boolean"
                             }
@@ -6778,6 +6881,7 @@
                             "id",
                             "name",
                             "profile_id",
+                            "profile_slug",
                             "verified"
                         ]
                     },
@@ -6792,6 +6896,7 @@
                     "id",
                     "kind",
                     "title",
+                    "slug",
                     "description",
                     "price_kobo",
                     "currency",
@@ -6823,7 +6928,7 @@
                     },
                     "slug": {
                         "type": "string",
-                        "description": "For readable web links (/b/{slug}-{id}); the ID is what identifies it."
+                        "description": "The public address: /p/{slug}."
                     },
                     "display_name": {
                         "type": "string"

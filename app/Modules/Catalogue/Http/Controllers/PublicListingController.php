@@ -25,10 +25,15 @@ class PublicListingController
         return PublicListingResource::collection($listings);
     }
 
+    /**
+     * One published listing by its address: the slug, a slug it used before its title
+     * changed, or its ID (older links). `slug` in the response is the current address;
+     * clients redirect there when it differs from what they asked for.
+     */
     public function show(string $listing): PublicListingResource
     {
         return PublicListingResource::make(
-            Listing::published()->with(PublicListingResource::WITH)->findOrFail($listing),
+            Listing::findForAddress(Listing::published()->with(PublicListingResource::WITH), $listing),
         );
     }
 }

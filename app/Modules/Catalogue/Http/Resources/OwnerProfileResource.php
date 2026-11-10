@@ -48,6 +48,8 @@ class OwnerProfileResource extends JsonResource
             'status_reason' => $this->status_reason,
             'moderation_flags' => $this->moderation_flags ?? [],
             'display_name' => $this->display_name,
+            /** The public address once published: /p/{slug}. */
+            'slug' => $this->slug,
             'category_id' => $this->category_id,
             'location_id' => $this->location_id,
             'about' => $this->about,

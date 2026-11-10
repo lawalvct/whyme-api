@@ -4,6 +4,7 @@ namespace App\Modules\Catalogue\Models;
 
 use App\Modules\Catalogue\Enums\ProfileKind;
 use App\Modules\Catalogue\Enums\ProfileStatus;
+use App\Modules\Catalogue\Models\Concerns\HasSlug;
 use App\Modules\Catalogue\Observers\ProfileObserver;
 use App\Modules\Identity\Enums\VerificationState;
 use App\Modules\Identity\Models\User;
@@ -41,7 +42,22 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 #[ObservedBy(ProfileObserver::class)]
 class Profile extends Model implements HasPublicMedia
 {
-    use HasUlids, InteractsWithMedia;
+    use HasSlug, HasUlids, InteractsWithMedia;
+
+    protected function slugSource(): string
+    {
+        return 'display_name';
+    }
+
+    protected static function slugType(): string
+    {
+        return 'profile';
+    }
+
+    protected static function slugFallback(): string
+    {
+        return 'seller';
+    }
 
     /**
      * @var array<string, mixed>

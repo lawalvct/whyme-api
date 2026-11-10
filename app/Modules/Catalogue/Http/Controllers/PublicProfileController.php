@@ -41,6 +41,10 @@ class PublicProfileController
         return PublicProfileResource::collection($profiles);
     }
 
+    /**
+     * One published page by its address: the slug, a slug it used before, or its ID. `slug`
+     * in the response is the current address; clients redirect there when it differs.
+     */
     public function show(string $profile): PublicProfileResource
     {
         return PublicProfileResource::make($this->published($profile));
@@ -64,8 +68,9 @@ class PublicProfileController
         return PublicListingResource::collection($listings);
     }
 
-    private function published(string $id): Profile
+    /** By slug, a slug it used before, or ID (older links). */
+    private function published(string $key): Profile
     {
-        return Profile::published()->with(['category', 'location', 'media', 'user.capabilities'])->findOrFail($id);
+        return Profile::findForAddress(Profile::published()->with(['category', 'location', 'media', 'user.capabilities']), $key);
     }
 }

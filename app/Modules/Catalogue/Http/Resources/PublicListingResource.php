@@ -46,6 +46,8 @@ class PublicListingResource extends JsonResource
             'id' => $this->id,
             'kind' => $this->kind->value,
             'title' => $this->title,
+            /** The public address: /listings/{slug}. */
+            'slug' => $this->slug,
             'description' => $this->description,
             'price_kobo' => $this->price_kobo,
             'currency' => $this->currency,
@@ -70,6 +72,8 @@ class PublicListingResource extends JsonResource
                 // The business or trade name when they have a published profile.
                 'name' => $profile?->display_name ?? $this->seller?->publicName(),
                 'profile_id' => $profile?->id,
+                /** Their page's address, /p/{slug}, when they have a published one. */
+                'profile_slug' => $profile?->slug,
                 'verified' => $this->sellerIsVerified(),
             ],
             'published_at' => $this->published_at?->toIso8601String(),
