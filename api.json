@@ -3946,6 +3946,145 @@
                 }
             }
         },
+        "/v1/me/saved": {
+            "get": {
+                "operationId": "me.saved.index",
+                "summary": "The person's saved listings that are still published, most recently saved first",
+                "tags": [
+                    "SavedListing"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `PublicListingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PublicListingResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/saved/{listing}": {
+            "put": {
+                "operationId": "me.saved.store",
+                "summary": "Saves a published listing. Saving it again changes nothing",
+                "tags": [
+                    "SavedListing"
+                ],
+                "parameters": [
+                    {
+                        "name": "listing",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "listing_id": {},
+                                                "saved": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "listing_id",
+                                                "saved"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "me.saved.destroy",
+                "summary": "Removes a listing from saved items, even one no longer published. Removing it again changes nothing",
+                "tags": [
+                    "SavedListing"
+                ],
+                "parameters": [
+                    {
+                        "name": "listing",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "listing_id": {
+                                                    "type": "string"
+                                                },
+                                                "saved": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "listing_id",
+                                                "saved"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/search/listings": {
             "get": {
                 "operationId": "search.listings",

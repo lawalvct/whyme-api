@@ -4,6 +4,7 @@ use App\Modules\Catalogue\Http\Controllers\OwnerListingController;
 use App\Modules\Catalogue\Http\Controllers\OwnerProfileController;
 use App\Modules\Catalogue\Http\Controllers\PublicListingController;
 use App\Modules\Catalogue\Http\Controllers\PublicProfileController;
+use App\Modules\Catalogue\Http\Controllers\SavedListingController;
 use App\Modules\Catalogue\Http\Controllers\SitemapController;
 use App\Modules\Identity\Http\Middleware\EnsureAccountActive;
 use App\Modules\Identity\Http\Middleware\EnsurePhoneVerified;
@@ -44,4 +45,11 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePhoneVerifi
     Route::get('{kind}', [OwnerProfileController::class, 'show'])->name('show');
     Route::put('{kind}', [OwnerProfileController::class, 'save'])->name('save');
     Route::post('{kind}/submit', [OwnerProfileController::class, 'submit'])->name('submit');
+});
+
+// Saved items: private to the person; readable offline from the device's copy (AT05).
+Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me/saved')->name('me.saved.')->group(function () {
+    Route::get('/', [SavedListingController::class, 'index'])->name('index');
+    Route::put('{listing}', [SavedListingController::class, 'store'])->middleware('throttle:60,1')->name('store');
+    Route::delete('{listing}', [SavedListingController::class, 'destroy'])->middleware('throttle:60,1')->name('destroy');
 });
