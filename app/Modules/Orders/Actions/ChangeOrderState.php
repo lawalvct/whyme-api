@@ -9,6 +9,7 @@ use App\Modules\Orders\Events\OrderUpdated;
 use App\Modules\Orders\Http\Resources\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Platform\Exceptions\ApiException;
+use App\Modules\Platform\Services\Settings;
 use App\Modules\Trust\Services\ContentGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,10 @@ class ChangeOrderState
         'cancel' => ['actor' => 'buyer', 'from' => [FulfilmentState::AwaitingPayment], 'to' => FulfilmentState::Cancelled],
     ];
 
-    public function __construct(private readonly ContentGuard $guard) {}
+    /** The flag staff see when the buyer's deadline passed in silence (see FlagSilentBuyers). */
+    public const BUYER_SILENT = 'buyer_silent';
+
+    public function __construct(private readonly ContentGuard $guard, private readonly Settings $settings) {}
 
     /**
      * @param  key-of<self::RULES>  $action
@@ -101,7 +105,18 @@ class ChangeOrderState
     private function sideEffects(Order $order, string $action): void
     {
         switch ($action) {
+            case 'complete':
+                // The buyer's clock starts when the seller says it was delivered or handed over.
+                $order->confirm_due_at = now()->addDays(max(1, (int) $this->settings->get('orders.confirm_window_days', 3)));
+                break;
+
             case 'confirm':
+                // A late "I got it" settles a silent-buyer flag: the buyer has now answered.
+                if ($order->attention === self::BUYER_SILENT) {
+                    $order->attention = null;
+                    $order->logEvent('attention', self::BUYER_SILENT, 'cleared', 'buyer', $order->buyer_id);
+                }
+                $order->confirm_due_at = null;
                 // Eligible for WHY ME's release queue, unless staff must look at the order first
                 // (a duplicate payment, stock that ran out…): then the money stays held (STA02).
                 if ($order->funds_state === FundsState::Held && $order->attention === null) {

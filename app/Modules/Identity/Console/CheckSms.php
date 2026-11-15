@@ -30,7 +30,7 @@ class CheckSms extends Command
         $this->line("SMS driver: <info>{$driver}</info>".($driver === 'termii' ? '' : '  (OTP codes are written to the log, not sent. Set SMS_DRIVER=termii to send.)'));
         if (OtpService::bypassCode() !== null) {
             $ok = false;
-            $this->warn('OTP_BYPASS_CODE is ON: sign-up and new-device sign-in accept a fixed code instead of the SMS. Remove it before launch.');
+            $this->warn('OTP_BYPASS_CODE is ON: sign-up, new-device sign-in (and bank details while Paystack is on test keys) accept a fixed code instead of the SMS. Remove it before launch.');
         }
         $this->line("Termii base URL: {$config['base_url']}");
         $this->line("Sender ID: {$config['sender_id']}   Channel: {$config['channel']}");

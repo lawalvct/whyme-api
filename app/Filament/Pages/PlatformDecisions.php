@@ -99,6 +99,13 @@ class PlatformDecisions extends Page
                             ->minValue(0)
                             ->maxValue(720)
                             ->required(),
+                        TextInput::make('confirm_window_days')
+                            ->label('Days the buyer has to confirm delivery')
+                            ->helperText('After the seller says it was delivered, the buyer sees this deadline. When it passes with no confirmation and no reported problem, the order goes to the staff queue "Buyer has not responded". Nothing is released automatically (DEC07).')
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(30)
+                            ->required(),
                         Toggle::make('require_verified_seller')
                             ->label('Release only to verified sellers')
                             ->helperText('Sellers whose documents WHY ME has verified (STA02). Turn off only while verification isn\'t running yet.'),

@@ -6,6 +6,8 @@ use App\Modules\Media\Enums\UploadPurpose;
 use App\Modules\Media\Enums\UploadStatus;
 use App\Modules\Media\Events\UploadProcessed;
 use App\Modules\Media\Models\Upload;
+use App\Modules\Media\Services\DocumentTextExtractor;
+use App\Modules\Trust\Services\ContentGuard;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -15,6 +17,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Image as Images;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -51,6 +54,12 @@ class ProcessUpload implements ShouldQueue
         $disk = Storage::disk(Upload::DISK);
         $original = $disk->get($upload->original_path);
 
+        if (! $upload->purpose->isImage()) {
+            $this->processDocument($upload, (string) $original);
+
+            return;
+        }
+
         try {
             $rendered = $this->render($upload->purpose, $original);
         } catch (ImageException $e) {
@@ -80,6 +89,31 @@ class ProcessUpload implements ShouldQueue
             'width' => $size[0],
             'height' => $size[1],
             'original_path' => $keepOriginal ? $upload->original_path : null,
+        ])->save();
+
+        UploadProcessed::dispatch($upload);
+    }
+
+    private function processDocument(Upload $upload, string $original): void
+    {
+        try {
+            $text = app(DocumentTextExtractor::class)->extract($original);
+        } catch (RuntimeException $e) {
+            $this->reject($upload, 'unreadable_document', $e);
+
+            return;
+        }
+
+        $scan = app(ContentGuard::class)->scan($text);
+        if ($scan->isBlocked()) {
+            $this->reject($upload, 'content_blocked', null);
+
+            return;
+        }
+
+        $upload->forceFill([
+            'status' => UploadStatus::Ready,
+            'variants' => [],
         ])->save();
 
         UploadProcessed::dispatch($upload);

@@ -3,6 +3,8 @@
 namespace App\Modules\Orders\Http\Resources;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Actions\ChangeOrderState;
+use App\Modules\Orders\Enums\FulfilmentState;
 use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderEvent;
@@ -120,6 +122,10 @@ class OrderResource extends JsonResource
                 && in_array($this->funds_state, [FundsState::Held, FundsState::ReleaseEligible], true)
                 && ! ($this->latestDispute?->state->isActive() ?? false),
             'paid_at' => $this->paid_at?->toIso8601String(),
+            /** When the buyer should confirm or report a problem by (set once the seller says it was delivered). Null otherwise. */
+            'confirm_due_at' => $this->fulfilment_state === FulfilmentState::CompletionSubmitted ? $this->confirm_due_at?->toIso8601String() : null,
+            /** The deadline passed with no answer: WHY ME staff are looking at it. */
+            'buyer_response_overdue' => $this->attention === ChangeOrderState::BUYER_SILENT,
             'created_at' => $this->created_at?->toIso8601String(),
             'version' => $this->version,
             /** Status history, oldest first. Only on the single-order endpoints. */

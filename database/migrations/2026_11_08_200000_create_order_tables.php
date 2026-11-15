@@ -45,11 +45,14 @@ return new class extends Migration
             $table->unsignedInteger('version')->default(1);
             $table->timestamp('paid_at')->nullable();
             $table->timestamp('cancelled_at')->nullable();
+            // The seller said it was delivered: the buyer should confirm or report a problem by then (DEC07).
+            $table->timestamp('confirm_due_at')->nullable();
             $table->timestamps();
             $table->unique(['buyer_id', 'client_id']);
             $table->index(['buyer_id', 'created_at']);
             $table->index(['seller_id', 'fulfilment_state']);
             $table->index('attention');
+            $table->index('confirm_due_at');
         });
 
         // Append-only history of every state change (PRD §5, ORD06).

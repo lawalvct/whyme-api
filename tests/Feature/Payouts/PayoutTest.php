@@ -135,9 +135,11 @@ class PayoutTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('code', 'bank_account_not_found');
 
         $this->postJson('/api/v1/me/payout-account/code')->assertOk()->assertJsonPath('data.channel', 'sms');
-        // The temporary bypass code never works for bank details.
+        // With live payment keys the temporary bypass code never works for bank details.
+        config(['whyme.payments.paystack.secret_key' => 'sk_live_phpunit']);
         $this->putJson('/api/v1/me/payout-account', ['bank_code' => '058', 'account_number' => '0123456789', 'code' => '000000'])
             ->assertUnprocessable()->assertJsonPath('code', 'otp_invalid');
+        config(['whyme.payments.paystack.secret_key' => 'sk_test_phpunit']);
         $this->putJson('/api/v1/me/payout-account', ['bank_code' => '058', 'account_number' => '0123456789', 'code' => $this->sms->lastCodeFor($this->seller->phone)])
             ->assertOk()
             ->assertJsonPath('data.bank_name', 'Guaranty Trust Bank')
@@ -158,6 +160,24 @@ class PayoutTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.bank_name', 'Access Bank')
             ->assertJsonPath('data.payouts_allowed_from', fn ($v) => is_string($v));
+    }
+
+    public function test_the_bypass_code_works_for_bank_details_only_while_payments_are_in_test_mode(): void
+    {
+        Sanctum::actingAs($this->seller);
+        $this->postJson('/api/v1/me/payout-account/lookup', ['bank_code' => '058', 'account_number' => '0123456789'])->assertOk();
+
+        // Test keys (phpunit.xml): no real money can move, so testers can use the fixed code.
+        $this->postJson('/api/v1/me/payout-account/code')->assertOk();
+        $this->putJson('/api/v1/me/payout-account', ['bank_code' => '058', 'account_number' => '0123456789', 'code' => '000000'])
+            ->assertOk()->assertJsonPath('data.account_last4', '6789');
+
+        // In production it never works, whatever the keys.
+        $this->app['env'] = 'production';
+        $this->travel(2)->minutes(); // past the resend wait for codes
+        $this->postJson('/api/v1/me/payout-account/code')->assertOk();
+        $this->putJson('/api/v1/me/payout-account', ['bank_code' => '044', 'account_number' => '1234567890', 'code' => '000000'])
+            ->assertUnprocessable()->assertJsonPath('code', 'otp_invalid');
     }
 
     public function test_only_sellers_have_a_payout_account(): void

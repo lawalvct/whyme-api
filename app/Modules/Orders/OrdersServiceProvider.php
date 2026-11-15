@@ -4,6 +4,7 @@ namespace App\Modules\Orders;
 
 use App\Modules\Orders\Actions\ApplyRefundToOrder;
 use App\Modules\Orders\Actions\MarkOrderPaid;
+use App\Modules\Orders\Console\FlagSilentBuyersCommand;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Payments\Services\Payables;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,6 +17,10 @@ class OrdersServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([FlagSilentBuyersCommand::class]);
+        }
+
         // A stable name in the audit log and for payment intents.
         Relation::morphMap(['order' => Order::class]);
 

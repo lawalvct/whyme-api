@@ -144,8 +144,9 @@ class OtpService
 
     /**
      * The temporary fixed code (config whyme.otp.bypass_code) when it is set and
-     * allowed for this purpose; never for password reset, and never in production, even
-     * if OTP_BYPASS_CODE is left in the live .env (Gate 7).
+     * allowed for this purpose; never for password reset, never for payout bank details
+     * while payments use live keys, and never in production, even if OTP_BYPASS_CODE is
+     * left in the live .env (Gate 7).
      */
     public static function bypassCode(?OtpPurpose $purpose = null): ?string
     {
@@ -153,13 +154,26 @@ class OtpService
             return null;
         }
         $code = trim((string) config('whyme.otp.bypass_code'));
-        // Never for password reset or payout bank details: anyone knowing the phone number
-        // could take over the account or redirect a seller's money.
-        if (! preg_match('/^\d{6}$/', $code) || in_array($purpose, [OtpPurpose::ResetPassword, OtpPurpose::PayoutAccount], true)) {
+        if (! preg_match('/^\d{6}$/', $code)) {
+            return null;
+        }
+        // Never for password reset: anyone knowing the phone number could take over the account.
+        if ($purpose === OtpPurpose::ResetPassword) {
+            return null;
+        }
+        // Bank details redirect a seller's money, so only while payments are in test mode,
+        // where no real money moves (testers can't receive SMS until the sender ID is approved).
+        if ($purpose === OtpPurpose::PayoutAccount && ! self::paymentsInTestMode()) {
             return null;
         }
 
         return $code;
+    }
+
+    /** Paystack (the only gateway so far) is on test keys: transfers can't move real money. */
+    private static function paymentsInTestMode(): bool
+    {
+        return str_starts_with((string) config('whyme.payments.paystack.secret_key'), 'sk_test_');
     }
 
     /** a****@gmail.com: enough to recognise the address on screen. */

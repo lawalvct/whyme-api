@@ -5,9 +5,11 @@ namespace App\Modules\Messaging\Services;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Catalogue\Models\Profile;
 use App\Modules\Identity\Models\User;
+use App\Modules\Jobs\Models\Application;
 use App\Modules\Media\Models\Upload;
 use App\Modules\Media\Services\PublicMedia;
 use App\Modules\Messaging\Models\Conversation;
+use App\Modules\Requests\Models\ServiceRequest;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
@@ -27,6 +29,8 @@ final class ConversationPresenter
             'subject' => fn (MorphTo $morph) => $morph->morphWith([
                 Listing::class => ['photos', 'sellerProfiles'],
                 Profile::class => ['logo'],
+                ServiceRequest::class => ['profile', 'providerProfiles'],
+                Application::class => ['vacancy'],
             ]),
         ];
     }
@@ -62,6 +66,30 @@ final class ConversationPresenter
             ];
         }
 
+        if ($subject instanceof ServiceRequest) {
+            return [
+                'type' => 'service_request',
+                'id' => $subject->id,
+                'kind' => 'service',
+                'title' => $subject->title,
+                'price_kobo' => $subject->budget_max_kobo ?? $subject->budget_min_kobo,
+                'thumb' => null,
+                'available' => $subject->status->isOpen(),
+            ];
+        }
+
+        if ($subject instanceof Application) {
+            return [
+                'type' => 'job_application',
+                'id' => $subject->id,
+                'kind' => 'job',
+                'title' => $subject->vacancy?->title ?? $subject->number,
+                'price_kobo' => $subject->vacancy?->salary_max_kobo ?? $subject->vacancy?->salary_min_kobo,
+                'thumb' => null,
+                'available' => $subject->status->isOpen(),
+            ];
+        }
+
         return ['type' => $conversation->subject_type, 'id' => $conversation->subject_id, 'kind' => null, 'title' => '', 'price_kobo' => null, 'thumb' => null, 'available' => false];
     }
 
@@ -76,6 +104,8 @@ final class ConversationPresenter
         return match (true) {
             $subject instanceof Listing => $subject->sellerProfile()?->display_name ?? $conversation->seller->publicName(),
             $subject instanceof Profile => $subject->display_name,
+            $subject instanceof ServiceRequest => $subject->providerDisplayName(),
+            $subject instanceof Application => $subject->vacancy?->company_name ?: $conversation->seller->publicName(),
             default => $conversation->seller->publicName(),
         };
     }

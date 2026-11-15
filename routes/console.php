@@ -12,6 +12,8 @@ Artisan::command('inspire', function () {
 // were never attached to anything (OFF05). Each model's prunable() says which rows.
 // Open payments are re-checked with the gateway (PAY07): the safety net for missed webhooks.
 Schedule::command('whyme:payments-reconcile')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+// Delivered orders whose buyer never answered go to the staff queue (DEC07). Flags only; releases nothing.
+Schedule::command('whyme:orders-flag-silent')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('whyme:payouts-reconcile')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
 
 Schedule::command('model:prune')->dailyAt('03:15')->onOneServer()->withoutOverlapping();

@@ -66,6 +66,7 @@ class Order extends Model
             'version' => 'integer',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'confirm_due_at' => 'datetime',
         ];
     }
 

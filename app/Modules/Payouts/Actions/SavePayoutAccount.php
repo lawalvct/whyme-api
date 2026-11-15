@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A seller adds or changes the bank account their payouts go to (FIN04, docs/01 §8.6).
- * Needs a fresh code (never the temporary bypass), the bank's own account name through the
+ * Needs a fresh code (the temporary bypass only while Paystack is on test keys), the bank's own account name through the
  * gateway's lookup, and a change starts a cooling-off period before the next payout (DEC15).
  * The account holder is told by SMS either way.
  */

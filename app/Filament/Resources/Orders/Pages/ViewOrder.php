@@ -6,6 +6,8 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Modules\Disputes\Enums\DisputeOutcome;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Ledger\Services\Balances;
+use App\Modules\Orders\Actions\ChangeOrderState;
+use App\Modules\Orders\Actions\ReleaseWithoutConfirmation;
 use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Payments\Actions\StartRefund;
@@ -35,6 +37,33 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('release_without_buyer')
+                ->label('Buyer has not responded: send to release queue')
+                ->icon(Heroicon::OutlinedCheckBadge)
+                ->color('success')
+                ->visible(fn (Order $record) => $this->canReleaseWithoutBuyer($record))
+                ->modalHeading('Send to the release queue without the buyer\'s confirmation')
+                ->modalDescription('The seller said it was delivered and the buyer\'s deadline passed with no answer and no reported problem. Before you do this, contact the buyer and read the chat. This does not pay the seller: the order still goes through the release queue\'s checks and approvals. If the buyer has a problem, refund instead.')
+                ->schema([
+                    Textarea::make('reason')
+                        ->label('Why (staff only; kept on the order\'s history)')
+                        ->placeholder('e.g. Called the buyer twice and messaged; no reply. Chat shows the item was collected.')
+                        ->required()
+                        ->minLength(10)
+                        ->maxLength(500),
+                ])
+                ->requiresConfirmation()
+                ->action(function (Order $record, array $data) {
+                    try {
+                        app(ReleaseWithoutConfirmation::class)->handle($record, $this->staff(), $data['reason']);
+                    } catch (ApiException $e) {
+                        Notification::make()->title(__('errors.'.$e->errorCode))->danger()->send();
+
+                        return;
+                    }
+                    Notification::make()->title('In the release queue')->success()->send();
+                    $this->getRecord()->refresh();
+                }),
             Action::make('refund')
                 ->label('Refund buyer')
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
@@ -99,6 +128,17 @@ class ViewOrder extends ViewRecord
                     $this->getRecord()->refresh();
                 }),
         ];
+    }
+
+    private function canReleaseWithoutBuyer(Order $order): bool
+    {
+        $admin = auth('admin')->user();
+
+        return $admin instanceof Admin
+            && $admin->can('payouts.approve')
+            && $order->attention === ChangeOrderState::BUYER_SILENT
+            && $order->funds_state === FundsState::Held
+            && ! $order->hasActiveDispute();
     }
 
     private function canRefund(Order $order): bool

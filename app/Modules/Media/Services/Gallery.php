@@ -29,9 +29,10 @@ class Gallery
      *
      * @param  list<string>  $uploadIds
      * @param  string  $field  the request field, for error messages
+     * @param  UploadPurpose  $purpose  the kind of upload this gallery takes
      * @return bool whether anything changed
      */
-    public function replace(Model&HasPublicMedia $owner, string $collection, array $uploadIds, int $limit, string $field): bool
+    public function replace(Model&HasPublicMedia $owner, string $collection, array $uploadIds, int $limit, string $field, UploadPurpose $purpose = UploadPurpose::ListingPhoto): bool
     {
         $uploadIds = array_values(array_unique($uploadIds));
 
@@ -44,7 +45,7 @@ class Gallery
 
         $usable = Upload::whereKey($uploadIds)
             ->where('owner_id', $owner->mediaOwnerId())
-            ->where('purpose', UploadPurpose::ListingPhoto)
+            ->where('purpose', $purpose)
             ->where('status', '!=', UploadStatus::Rejected)
             ->lockForUpdate()
             ->count();

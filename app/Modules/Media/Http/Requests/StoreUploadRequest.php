@@ -39,6 +39,11 @@ class StoreUploadRequest extends FormRequest
 
     private function fileRule(UploadPurpose $purpose): File
     {
+        if (! $purpose->isImage()) {
+            return File::types($purpose->extensions())
+                ->max($purpose->maxKilobytes());
+        }
+
         return File::image()
             ->types($purpose->extensions())
             ->max($purpose->maxKilobytes())

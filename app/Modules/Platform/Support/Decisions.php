@@ -26,12 +26,16 @@ final class Decisions
         'second_approval_above_naira' => ['payouts.second_approval_above_kobo', 50_000_000, 'naira'],
         'daily_second_approval_above_naira' => ['payouts.daily_second_approval_above_kobo', 50_000_000, 'naira'],
         'cooling_off_hours' => ['payouts.cooling_off_hours', 24, 'int'],
+        // How long a buyer has to confirm or report a problem after the seller says it was delivered (DEC07).
+        'confirm_window_days' => ['orders.confirm_window_days', 3, 'int'],
         'require_verified_seller' => ['payouts.require_verified_seller', true, 'bool'],
         // Plans and limits (PRD §12, DEC12)
         'listing_cap_product' => ['listings.cap.basic.product', 5, 'int'],
         'listing_cap_service' => ['listings.cap.basic.service', 3, 'int'],
         'listing_max_photos' => ['listings.max_photos.basic', 5, 'int'],
         'profile_max_photos' => ['profiles.max_photos.basic', 8, 'int'],
+        'request_max_photos' => ['requests.max_photos.basic', 5, 'int'],
+        'job_free_term_days' => ['jobs.free_term_days', 30, 'int'],
         // Support and apps (DEC22, docs/01 §5.6)
         'support_contact' => ['support.contact', null, 'text'],
         'min_version_android' => ['app.min_version.android', '0.0.0', 'text'],

@@ -21,4 +21,9 @@ final class PhotoLimits
     {
         return (int) $this->settings->get('profiles.max_photos.basic', 8);
     }
+
+    public function request(): int
+    {
+        return (int) $this->settings->get('requests.max_photos.basic', 5);
+    }
 }

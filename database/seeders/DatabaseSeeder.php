@@ -2,13 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database. Safe to run more than once.
      */
@@ -25,7 +22,11 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (app()->environment('local')) {
-            $this->call([DraftTermsSeeder::class, LocalTestUsersSeeder::class]);
+            $this->call([
+                DraftTermsSeeder::class,
+                LocalTestUsersSeeder::class,
+                DemoCatalogueSeeder::class,
+            ]);
         }
     }
 }

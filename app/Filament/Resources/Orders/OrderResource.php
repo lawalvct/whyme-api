@@ -147,6 +147,7 @@ class OrderResource extends Resource
                 SelectFilter::make('attention')
                     ->label('Why')
                     ->options([
+                        'buyer_silent' => 'Buyer has not responded',
                         'refund_due' => 'Refund due',
                         'refund_failed' => 'Refund failed',
                         'refund_needs_details' => 'Refund needs bank details',

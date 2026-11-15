@@ -13,8 +13,8 @@ class StartConversationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // What it's about: a listing, or a business/provider page.
-            'subject_type' => ['required', Rule::in(['listing', 'profile'])],
+            // What it's about: a listing, a business/provider page, a service request, or a job application.
+            'subject_type' => ['required', Rule::in(['listing', 'profile', 'service_request', 'job_application'])],
             'subject_id' => ['required', 'string', 'ulid'],
         ];
     }

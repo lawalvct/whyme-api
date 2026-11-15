@@ -29,6 +29,8 @@ class SettingSeeder extends Seeder
             // STA02: release needs a verified seller. Off locally until seller verification (TRU01) can be done in the admin.
             'payouts.require_verified_seller' => [! app()->environment('local'), false, 'Release only to sellers whose documents WHY ME verified (STA02).'],
             'profiles.max_photos.basic' => [8, true, 'Shop or work photos on a free business or provider profile (MON01, DEC12: proposed, owner to confirm).'],
+            'requests.max_photos.basic' => [5, true, 'Photos a customer may attach to a service request (REQ01, DEC12: proposed, owner to confirm).'],
+            'jobs.free_term_days' => [30, true, 'Days the first free standard job post stays live (JOB05).'],
         ];
 
         foreach ($settings as $key => [$value, $isPublic, $description]) {
