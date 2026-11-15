@@ -83,6 +83,8 @@ class OrderResource extends Resource
                     ->columns(2)
                     ->schema([
                         TextEntry::make('number')->copyable(),
+                        TextEntry::make('kind')->badge(),
+                        TextEntry::make('serviceRequest.number')->label('Service request')->placeholder('-'),
                         TextEntry::make('title'),
                         TextEntry::make('buyer')->state(fn (Order $record) => self::person($record->buyer)),
                         TextEntry::make('seller')->state(fn (Order $record) => self::person($record->seller)),

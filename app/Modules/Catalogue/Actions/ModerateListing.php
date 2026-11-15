@@ -7,6 +7,7 @@ use App\Modules\Catalogue\Enums\ListingStatus;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Media\Services\Gallery;
+use App\Modules\Monetisation\Actions\ActivatePendingFeaturedPlacements;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,11 @@ class ModerateListing
             }
             $fresh->version++;
             $fresh->save();
+
+            if ($to === ListingStatus::Published) {
+                app(ActivatePendingFeaturedPlacements::class)->handle($fresh);
+                $fresh->refresh();
+            }
 
             return [$fresh, $old];
         });

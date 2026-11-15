@@ -11,6 +11,7 @@ use App\Modules\Catalogue\Services\ListingCaps;
 use App\Modules\Catalogue\Support\ReviewFlags;
 use App\Modules\Identity\Models\User;
 use App\Modules\Media\Services\Gallery;
+use App\Modules\Monetisation\Actions\ActivatePendingFeaturedPlacements;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
 use App\Modules\Platform\Services\Features;
@@ -70,6 +71,11 @@ class SubmitListing
             $fresh->published_at = $needsReview ? $fresh->published_at : now();
             $fresh->version++;
             $fresh->save();
+
+            if ($fresh->status === ListingStatus::Published) {
+                app(ActivatePendingFeaturedPlacements::class)->handle($fresh);
+                $fresh->refresh();
+            }
 
             return $fresh;
         });

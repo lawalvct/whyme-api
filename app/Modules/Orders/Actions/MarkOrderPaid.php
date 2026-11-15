@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Actions;
 
 use App\Modules\Catalogue\Actions\TakeStock;
+use App\Modules\Catalogue\Enums\ListingKind;
 use App\Modules\Ledger\Actions\PostTransaction;
 use App\Modules\Ledger\Support\Accounts;
 use App\Modules\Orders\Enums\FulfilmentState;
@@ -12,6 +13,9 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Payments\Contracts\CollectsPayments;
 use App\Modules\Payments\Contracts\FlagsPaymentProblems;
 use App\Modules\Payments\Models\PaymentIntent;
+use App\Modules\Requests\Enums\RequestStatus;
+use App\Modules\Requests\Events\ServiceRequestUpdated;
+use App\Modules\Requests\Models\ServiceRequest;
 
 /**
  * A verified payment for an order (docs/01 §8.4): in the same transaction that marks the
@@ -72,12 +76,48 @@ class MarkOrderPaid implements CollectsPayments, FlagsPaymentProblems
             $order->transition(FundsState::Held, 'system', data: $payment);
             $order->transition(FulfilmentState::Paid, 'system', data: $payment);
             $order->paid_at = $intent->succeeded_at ?? now();
+
+            $serviceRequest = null;
+            if ($order->service_request_id !== null) {
+                $serviceRequest = ServiceRequest::whereKey($order->service_request_id)->lockForUpdate()->first();
+                if ($serviceRequest !== null) {
+                    if (in_array($serviceRequest->status, [RequestStatus::Accepted, RequestStatus::InProgress, RequestStatus::CompletionSubmitted], true)) {
+                        $order->transition(FulfilmentState::Accepted, 'seller', $order->seller_id, data: ['action' => 'accept']);
+                    }
+                    if (in_array($serviceRequest->status, [RequestStatus::InProgress, RequestStatus::CompletionSubmitted], true)) {
+                        $order->transition(FulfilmentState::Dispatched, 'seller', $order->seller_id, data: ['action' => 'dispatch']);
+                    }
+                    if ($serviceRequest->status === RequestStatus::CompletionSubmitted) {
+                        $order->transition(FulfilmentState::CompletionSubmitted, 'seller', $order->seller_id, data: ['action' => 'complete']);
+                    }
+
+                    $serviceRequest->logEvent(
+                        $serviceRequest->status->value,
+                        'paid',
+                        'customer',
+                        $order->buyer_id,
+                        null,
+                        [
+                            'order_id' => $order->getKey(),
+                            'order_number' => $order->number,
+                            'amount_kobo' => $paid,
+                        ],
+                    );
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+                }
+            }
+
             $order->version++;
             $order->save();
 
-            if ($order->listing_id !== null && ! $this->takeStock->handle($order->listing_id, $order->quantity)) {
+            if ($order->kind === ListingKind::Product && $order->listing_id !== null && ! $this->takeStock->handle($order->listing_id, $order->quantity)) {
                 // Sold out between checkout and payment: the seller and staff sort it out (refund if needed).
                 $this->flag($order, 'stock_short', ['quantity' => $order->quantity]);
+            }
+
+            if ($serviceRequest !== null) {
+                ServiceRequestUpdated::dispatch($serviceRequest);
             }
         }
 

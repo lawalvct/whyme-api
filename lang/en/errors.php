@@ -76,7 +76,7 @@ return [
     'quote_already_accepted' => 'A quote has already been accepted for this request.',
     'quote_superseded' => 'The provider sent a newer quote. Review the latest quote before accepting.',
     'quote_not_accepted' => 'Wait for the customer to accept your quote before starting work.',
-    'job_entitlement_required' => 'Your first free job post has been used. Additional paid job posts are coming soon.',
+    'job_entitlement_required' => 'Your first free job post has been used. Buy a job post credit in the Business Center to publish another job.',
     'vacancy_incomplete' => 'Please complete the highlighted fields before publishing this job.',
     'deadline_past' => 'The application deadline must be in the future.',
     'job_closed' => 'This job is closed and is no longer accepting applications.',
@@ -87,4 +87,8 @@ return [
     'cannot_apply_own_job' => 'This is your own job vacancy.',
     'already_applied' => 'You have already applied for this job.',
     'cv_required' => 'Choose or upload a CV before applying for this job.',
+    'billing_surface_not_allowed' => 'This purchase is not available on this device.',
+    'price_mismatch' => 'The price for this item changed. Refresh to see the current price.',
+    'purchase_cancelled' => 'This purchase was cancelled.',
+    'purchase_already_paid' => 'This purchase is already paid.',
 ];

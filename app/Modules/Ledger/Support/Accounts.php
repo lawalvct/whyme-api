@@ -16,6 +16,15 @@ final class Accounts
     /** WHY ME's earned commission. Zero until the owner sets a rate (MON07, DEC09). */
     public const COMMISSION_REVENUE = 'commission_revenue';
 
+    /** WHY ME's earned revenue from Vendor Pro and Service Provider Pro subscriptions (MON01, FIN02). */
+    public const SUBSCRIPTION_REVENUE = 'subscription_revenue';
+
+    /** WHY ME's earned revenue from 7-day and 30-day featured listing placements (MON02, FIN02). */
+    public const FEATURED_REVENUE = 'featured_revenue';
+
+    /** WHY ME's earned revenue from paid standard and featured job posts (MON03, FIN02). */
+    public const JOB_POST_REVENUE = 'job_post_revenue';
+
     /** What the gateway charged to send payouts. */
     public const TRANSFER_FEES = 'transfer_fees';
 

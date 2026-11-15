@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * permanently (`vacancy_id` is nullable on delete) so deleting and reposting a
  * job cannot reset free-first-job eligibility.
  */
-#[Fillable(['employer_id', 'kind', 'vacancy_id', 'term_days', 'consumed_at', 'expires_at'])]
+#[Fillable(['employer_id', 'kind', 'vacancy_id', 'billing_purchase_id', 'term_days', 'consumed_at', 'expires_at'])]
 class JobEntitlement extends Model
 {
     use HasUlids;

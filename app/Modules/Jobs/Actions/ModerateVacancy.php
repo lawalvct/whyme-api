@@ -5,6 +5,7 @@ namespace App\Modules\Jobs\Actions;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Jobs\Actions\Concerns\LocksVacancies;
 use App\Modules\Jobs\Enums\VacancyStatus;
+use App\Modules\Jobs\Models\JobEntitlement;
 use App\Modules\Jobs\Models\Vacancy;
 use App\Modules\Jobs\Services\JobEntitlementService;
 use App\Modules\Platform\Exceptions\ApiException;
@@ -56,9 +57,13 @@ class ModerateVacancy
             $old = $fresh->status;
 
             if ($to === VacancyStatus::Published) {
-                $entitlement = $this->entitlements->consumeOnPublish($fresh->employer, $fresh);
+                $entitlement = $this->entitlements->consumeOnPublish($fresh->employer, $fresh, (bool) $fresh->is_featured);
                 $fresh->published_at ??= now();
                 $fresh->expires_at = $entitlement->expires_at;
+                if ($entitlement->kind === JobEntitlement::KIND_FEATURED) {
+                    $fresh->is_featured = true;
+                    $fresh->featured_until = $entitlement->expires_at;
+                }
             }
 
             $fresh->status = $to;

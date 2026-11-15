@@ -13,6 +13,7 @@ class VacancyTransitionRequest extends FormRequest
     {
         return [
             'version' => ['required', 'integer', 'min:1'],
+            'prefer_featured' => ['nullable', 'boolean'],
         ];
     }
 }

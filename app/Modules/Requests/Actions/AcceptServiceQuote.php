@@ -3,6 +3,7 @@
 namespace App\Modules\Requests\Actions;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Actions\PlaceServiceOrder;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Requests\Enums\QuoteStatus;
 use App\Modules\Requests\Enums\RequestStatus;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\DB;
  */
 class AcceptServiceQuote
 {
+    public function __construct(private readonly PlaceServiceOrder $placeServiceOrder) {}
+
     public function handle(User $actor, ServiceRequest $serviceRequest, string $quoteId, int $version): ServiceRequest
     {
         $changed = DB::transaction(function () use ($actor, $serviceRequest, $quoteId, $version) {
@@ -70,17 +73,21 @@ class AcceptServiceQuote
             $fresh->agreed_scope = $quote->scope;
             $fresh->quote_accepted_at = now();
 
+            $order = $this->placeServiceOrder->createOnQuoteAccepted($fresh, $quote);
+
             $fresh->logEvent(
                 $fresh->status->value,
                 'quote_accepted',
                 'customer',
                 $actor->getKey(),
                 null,
-                [
+                array_filter([
                     'quote_id' => $quote->getKey(),
                     'quote_version' => $quote->version,
                     'amount_kobo' => $quote->amount_kobo,
-                ],
+                    'order_id' => $order?->getKey(),
+                    'order_number' => $order?->number,
+                ], fn ($v) => $v !== null),
             );
 
             $fresh->version++;

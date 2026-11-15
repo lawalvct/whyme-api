@@ -50,6 +50,8 @@ class OwnerVacancyResource extends JsonResource
             'deadline_at' => $this->deadline_at?->toIso8601String(),
             'application_method' => $this->application_method,
             'is_open' => $this->isOpenForApplications(),
+            'is_featured' => (bool) $this->is_featured,
+            'featured_until' => $this->featured_until?->toIso8601String(),
             'applications_count' => (int) ($this->applications_count ?? 0),
             'version' => $this->version,
             'submitted_at' => $this->submitted_at?->toIso8601String(),

@@ -8,6 +8,10 @@ use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Catalogue\Models\Profile;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Identity\Models\User;
+use App\Modules\Ledger\Services\Balances;
+use App\Modules\Orders\Events\OrderUpdated;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Platform\Services\Features;
 use App\Modules\Requests\Enums\QuoteStatus;
 use App\Modules\Requests\Events\ServiceRequestUpdated;
 use App\Modules\Requests\Models\Quote;
@@ -15,13 +19,16 @@ use App\Modules\Requests\Models\ServiceRequest;
 use App\Modules\Taxonomy\Models\Category;
 use App\Modules\Taxonomy\Models\Location;
 use Database\Seeders\DraftTermsSeeder;
+use Database\Seeders\FeatureFlagSeeder;
 use Database\Seeders\LanguageSeeder;
 use Database\Seeders\SettingSeeder;
 use Database\Seeders\StaffRolesSeeder;
 use Database\Seeders\TaxonomySeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -51,11 +58,12 @@ class ServiceQuoteTest extends TestCase
         $this->seed([
             LanguageSeeder::class,
             TaxonomySeeder::class,
+            FeatureFlagSeeder::class,
             DraftTermsSeeder::class,
             SettingSeeder::class,
             StaffRolesSeeder::class,
         ]);
-        Event::fake([ServiceRequestUpdated::class]);
+        Event::fake([ServiceRequestUpdated::class, OrderUpdated::class]);
 
         $this->provider = User::factory()->create(['first_name' => 'Chidi', 'last_name' => 'Nwosu']);
         $this->customer = User::factory()->create(['first_name' => 'Amaka', 'last_name' => 'Eze']);
@@ -325,6 +333,134 @@ class ServiceQuoteTest extends TestCase
             'pageClass' => ViewServiceRequest::class,
         ])->assertOk()
             ->assertSee('Supply and fit heavy-duty brass float valve.');
+    }
+
+    public function test_accepted_service_quote_creates_protected_order_holds_escrow_and_becomes_release_eligible_on_confirm(): void
+    {
+        app(Features::class)->set('protected_checkout_enabled', true);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => fn (HttpRequest $r) => Http::response([
+                'status' => true,
+                'message' => 'Authorization URL created',
+                'data' => [
+                    'authorization_url' => 'https://checkout.paystack.com/'.strtolower($r['reference']),
+                    'access_code' => 'ac_'.strtolower($r['reference']),
+                    'reference' => $r['reference'],
+                ],
+            ]),
+            'api.paystack.co/transaction/verify/*' => fn (HttpRequest $r) => Http::response([
+                'status' => true,
+                'message' => 'Verification successful',
+                'data' => [
+                    'id' => 77889900,
+                    'status' => 'success',
+                    'reference' => basename($r->url()),
+                    'amount' => 40000000, // ₦400,000 in kobo
+                    'fees' => 200000,
+                    'currency' => 'NGN',
+                    'channel' => 'bank_transfer',
+                    'gateway_response' => 'Approved',
+                    'paid_at' => now()->toIso8601String(),
+                ],
+            ]),
+        ]);
+
+        // 1. Customer requests service with budget ₦100,000–₦500,000.
+        Sanctum::actingAs($this->customer);
+        $created = $this->idempotentPost('/api/v1/requests', [
+            'listing_id' => $this->serviceListing->id,
+            'category_id' => $this->serviceCategory->id,
+            'location_id' => $this->location->id,
+            'title' => 'Solar water pump & tank plumbing',
+            'description' => 'Install solar submersible pump and connect overhead tank.',
+            'budget_min_kobo' => 10000000,
+            'budget_max_kobo' => 50000000,
+        ])->assertCreated();
+
+        $requestId = $created->json('data.id');
+
+        // 2. Provider sends Quote v1 for ₦400,000.
+        Sanctum::actingAs($this->provider);
+        $quoted = $this->idempotentPost("/api/v1/requests/{$requestId}/quotes", [
+            'version' => $created->json('data.version'),
+            'amount_kobo' => 40000000,
+            'scope' => 'Complete pump installation, non-return valve and tank float switch.',
+            'estimated_days' => 2,
+        ])->assertOk();
+
+        $quoteId = $quoted->json('data.latest_quote.id');
+
+        // 3. Customer accepts the ₦400,000 quote → linked protected service Order is created.
+        Sanctum::actingAs($this->customer);
+        $accepted = $this->idempotentPost("/api/v1/requests/{$requestId}/quotes/{$quoteId}/accept", [
+            'version' => $quoted->json('data.version'),
+        ])->assertOk()
+            ->assertJsonPath('data.agreed_amount_kobo', 40000000)
+            ->assertJsonPath('data.order.total_kobo', 40000000)
+            ->assertJsonPath('data.order.fulfilment_state', 'awaiting_payment')
+            ->assertJsonPath('data.order.funds_state', 'awaiting_collection');
+
+        $orderId = $accepted->json('data.order_id');
+        $this->assertNotNull($orderId);
+
+        // 4. Customer initiates protected payment via POST /api/v1/requests/{id}/pay.
+        $payRes = $this->idempotentPost("/api/v1/requests/{$requestId}/pay", [])
+            ->assertOk()
+            ->assertJsonPath('data.order_id', $orderId);
+
+        $this->assertStringStartsWith('https://checkout.paystack.com/', (string) $payRes->json('data.checkout_url'));
+
+        // 5. Customer returns from Paystack → check payment verifies ₦400,000 and holds funds in ledger.
+        $this->postJson("/api/v1/orders/{$orderId}/payment/check")
+            ->assertOk()
+            ->assertJsonPath('data.kind', 'service')
+            ->assertJsonPath('data.service_request_id', $requestId)
+            ->assertJsonPath('data.total_kobo', 40000000)
+            ->assertJsonPath('data.fulfilment_state', 'accepted')
+            ->assertJsonPath('data.funds_state', 'held');
+
+        $balances = app(Balances::class);
+        $this->assertSame(40000000, $balances->held($orderId));
+
+        // Customer cannot cancel the service request after paying into escrow.
+        $freshRequest = $this->getJson("/api/v1/requests/{$requestId}")
+            ->assertOk()
+            ->assertJsonPath('data.order.funds_state', 'held');
+
+        $this->idempotentPost("/api/v1/requests/{$requestId}/cancel", [
+            'version' => $freshRequest->json('data.version'),
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'invalid_transition');
+
+        // 6. Provider starts and completes the job on the service request → Order syncs automatically.
+        Sanctum::actingAs($this->provider);
+        $started = $this->idempotentPost("/api/v1/requests/{$requestId}/start", [
+            'version' => $freshRequest->json('data.version'),
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'in_progress')
+            ->assertJsonPath('data.order.fulfilment_state', 'dispatched');
+
+        $completed = $this->idempotentPost("/api/v1/requests/{$requestId}/complete", [
+            'version' => $started->json('data.version'),
+            'note' => 'Pump installed and tested at full flow.',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'completion_submitted')
+            ->assertJsonPath('data.order.fulfilment_state', 'completion_submitted');
+
+        // 7. Customer confirms completion on the service request → Order becomes completed & release_eligible!
+        Sanctum::actingAs($this->customer);
+        $this->idempotentPost("/api/v1/requests/{$requestId}/confirm", [
+            'version' => $completed->json('data.version'),
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.order.fulfilment_state', 'completed')
+            ->assertJsonPath('data.order.funds_state', 'release_eligible');
+
+        $order = Order::findOrFail($orderId);
+        $this->assertSame('completed', $order->fulfilment_state->value);
+        $this->assertSame('release_eligible', $order->funds_state->value);
     }
 
     /**

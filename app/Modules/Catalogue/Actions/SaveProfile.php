@@ -109,7 +109,7 @@ class SaveProfile
             $changed = $this->gallery->replace($profile, 'logo', $logo, 1, 'logo_id');
         }
         if (array_key_exists('photo_ids', $data)) {
-            $changed = $this->gallery->replace($profile, 'photos', $data['photo_ids'] ?? [], $this->limits->profile(), 'photo_ids') || $changed;
+            $changed = $this->gallery->replace($profile, 'photos', $data['photo_ids'] ?? [], $this->limits->profile($profile->user, $profile->kind), 'photo_ids') || $changed;
         }
 
         return $changed;

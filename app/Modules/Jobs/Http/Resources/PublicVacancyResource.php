@@ -36,6 +36,8 @@ class PublicVacancyResource extends JsonResource
             'deadline_at' => $this->deadline_at?->toIso8601String(),
             'application_method' => $this->application_method,
             'is_open' => $this->isOpenForApplications(),
+            'is_featured' => $this->isFeatured(),
+            'featured_until' => $this->isFeatured() ? $this->featured_until?->toIso8601String() : null,
             'category' => [
                 'id' => $this->category_id,
                 'slug' => $this->category?->slug,

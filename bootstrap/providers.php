@@ -8,6 +8,7 @@ use App\Modules\Jobs\JobsServiceProvider;
 use App\Modules\Ledger\LedgerServiceProvider;
 use App\Modules\Media\MediaServiceProvider;
 use App\Modules\Messaging\MessagingServiceProvider;
+use App\Modules\Monetisation\MonetisationServiceProvider;
 use App\Modules\Orders\OrdersServiceProvider;
 use App\Modules\Payments\PaymentsServiceProvider;
 use App\Modules\Payouts\PayoutsServiceProvider;
@@ -29,6 +30,7 @@ return [
     PaymentsServiceProvider::class,
     LedgerServiceProvider::class,
     OrdersServiceProvider::class,
+    MonetisationServiceProvider::class,
     DisputesServiceProvider::class,
     PayoutsServiceProvider::class,
     AdminPanelProvider::class,

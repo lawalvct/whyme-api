@@ -10,7 +10,7 @@ use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Settings;
 
 /**
- * Enforces the first-free-job entitlement (JOB05, JOB06, AT12).
+ * Enforces the first-free-job entitlement and paid standard/featured job credits (JOB05, JOB06, MON03, AT12).
  *
  * The first standard job is free for 30 days and is consumed only when a vacancy
  * is first published (never on draft creation or failed payment). The entitlement
@@ -33,7 +33,7 @@ class JobEntitlementService
     }
 
     /**
-     * @return array{free_job_available: bool, free_job_consumed_at: string|null, free_term_days: int}
+     * @return array{free_job_available: bool, free_job_consumed_at: string|null, free_term_days: int, standard_credits_available: int, featured_credits_available: int}
      */
     public function summaryFor(User $employer): array
     {
@@ -42,18 +42,42 @@ class JobEntitlementService
             ->whereIn('status', [VacancyStatus::PendingReview, VacancyStatus::Published])
             ->exists();
 
+        $standardCredits = JobEntitlement::where('employer_id', $employer->getKey())
+            ->where('kind', JobEntitlement::KIND_STANDARD)
+            ->whereNull('consumed_at')
+            ->count();
+
+        $featuredCredits = JobEntitlement::where('employer_id', $employer->getKey())
+            ->where('kind', JobEntitlement::KIND_FEATURED)
+            ->whereNull('consumed_at')
+            ->count();
+
         return [
             'free_job_available' => $freeFirst === null && ! $hasPendingOrLiveSlot,
             'free_job_consumed_at' => $freeFirst?->consumed_at?->toIso8601String(),
             'free_term_days' => $this->freeTermDays(),
+            'standard_credits_available' => $standardCredits,
+            'featured_credits_available' => $featuredCredits,
         ];
     }
 
-    public function assertCanSubmit(User $employer, Vacancy $vacancy): void
+    public function assertCanSubmit(User $employer, Vacancy $vacancy, bool $preferFeatured = false): void
     {
         $existing = JobEntitlement::where('vacancy_id', $vacancy->getKey())->first();
         if ($existing !== null) {
             if ($existing->expires_at !== null && $existing->expires_at->isPast()) {
+                throw new ApiException('job_entitlement_required', 422);
+            }
+
+            return;
+        }
+
+        if ($preferFeatured || $vacancy->is_featured) {
+            $featured = JobEntitlement::where('employer_id', $employer->getKey())
+                ->where('kind', JobEntitlement::KIND_FEATURED)
+                ->whereNull('consumed_at')
+                ->first();
+            if ($featured === null) {
                 throw new ApiException('job_entitlement_required', 422);
             }
 
@@ -84,7 +108,7 @@ class JobEntitlementService
     /**
      * Consumes the entitlement when a vacancy is published (must be called inside a DB transaction).
      */
-    public function consumeOnPublish(User $employer, Vacancy $vacancy): JobEntitlement
+    public function consumeOnPublish(User $employer, Vacancy $vacancy, bool $preferFeatured = false): JobEntitlement
     {
         User::whereKey($employer->getKey())->lockForUpdate()->first();
 
@@ -97,12 +121,37 @@ class JobEntitlementService
             return $existing;
         }
 
+        $wantsFeatured = $preferFeatured || (bool) $vacancy->is_featured;
+        $now = now();
+
+        if ($wantsFeatured) {
+            $featuredPaid = JobEntitlement::where('employer_id', $employer->getKey())
+                ->where('kind', JobEntitlement::KIND_FEATURED)
+                ->whereNull('consumed_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($featuredPaid !== null) {
+                $featuredPaid->vacancy_id = $vacancy->getKey();
+                $featuredPaid->consumed_at = $now;
+                $featuredPaid->expires_at = $now->copy()->addDays($featuredPaid->term_days);
+                $featuredPaid->save();
+
+                return $featuredPaid;
+            }
+
+            if ($preferFeatured) {
+                throw new ApiException('job_entitlement_required', 422);
+            }
+        }
+
+        // Prefer a standard credit first unless only a featured credit is left.
         $unconsumedPaid = JobEntitlement::where('employer_id', $employer->getKey())
             ->whereNull('consumed_at')
+            ->orderByRaw("CASE WHEN kind = 'standard' THEN 0 ELSE 1 END")
             ->lockForUpdate()
             ->first();
 
-        $now = now();
         if ($unconsumedPaid !== null) {
             $unconsumedPaid->vacancy_id = $vacancy->getKey();
             $unconsumedPaid->consumed_at = $now;

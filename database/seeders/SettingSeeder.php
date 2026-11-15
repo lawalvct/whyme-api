@@ -31,6 +31,17 @@ class SettingSeeder extends Seeder
             'profiles.max_photos.basic' => [8, true, 'Shop or work photos on a free business or provider profile (MON01, DEC12: proposed, owner to confirm).'],
             'requests.max_photos.basic' => [5, true, 'Photos a customer may attach to a service request (REQ01, DEC12: proposed, owner to confirm).'],
             'jobs.free_term_days' => [30, true, 'Days the first free standard job post stays live (JOB05).'],
+            // Pro plan limits and digital feature prices (MON01–MON06, DEC10–DEC13).
+            'listings.cap.pro.product' => [50, true, 'Active product listings on the Vendor Pro plan (MON01, PRD §12).'],
+            'listings.cap.pro.service' => [25, true, 'Active service listings on the Service Provider Pro plan (MON01, PRD §12).'],
+            'listings.max_photos.pro' => [10, true, 'Photos per listing on the Pro plans (MON01, DEC12).'],
+            'profiles.max_photos.pro' => [16, true, 'Shop or work photos on a Pro business or provider profile (MON01, DEC12).'],
+            'billing.price.vendor_pro_30d_kobo' => [500_000, true, 'Vendor Pro 30-day plan price in kobo (₦5,000 by default, MON01, MON06).'],
+            'billing.price.provider_pro_30d_kobo' => [500_000, true, 'Service Provider Pro 30-day plan price in kobo (₦5,000 by default, MON01, MON06).'],
+            'billing.price.featured_listing_7d_kobo' => [150_000, true, '7-day Featured Listing placement price in kobo (₦1,500 by default, MON02, MON06).'],
+            'billing.price.featured_listing_30d_kobo' => [400_000, true, '30-day Featured Listing placement price in kobo (₦4,000 by default, MON02, MON06).'],
+            'billing.price.job_standard_30d_kobo' => [200_000, true, 'Standard 30-day job post price in kobo (₦2,000 by default, MON03, JOB05).'],
+            'billing.price.job_featured_30d_kobo' => [280_000, true, 'Featured 30-day job post price in kobo (₦2,800 total by default, MON03, DEC10).'],
         ];
 
         foreach ($settings as $key => [$value, $isPublic, $description]) {

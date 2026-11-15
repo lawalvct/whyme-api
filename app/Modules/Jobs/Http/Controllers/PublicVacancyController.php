@@ -44,6 +44,7 @@ class PublicVacancyController
         }
 
         $vacancies = $query
+            ->orderByDesc('is_featured')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->cursorPaginate(20);

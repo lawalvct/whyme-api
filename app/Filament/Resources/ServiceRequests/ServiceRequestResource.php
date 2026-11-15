@@ -120,6 +120,8 @@ class ServiceRequestResource extends Resource
                         TextEntry::make('budget_max_kobo')->label('Max budget')->money('NGN', divideBy: 100)->placeholder('-'),
                         TextEntry::make('agreed_amount_kobo')->label('Agreed amount')->money('NGN', divideBy: 100)->placeholder('-'),
                         TextEntry::make('quote_accepted_at')->label('Quote accepted')->dateTime()->placeholder('-'),
+                        TextEntry::make('order.number')->label('Protected order')->placeholder('-'),
+                        TextEntry::make('order.funds_state')->label('Funds state')->badge()->color('info')->placeholder('-'),
                         TextEntry::make('agreed_scope')->label('Agreed scope')->columnSpanFull()->placeholder('-'),
                         TextEntry::make('description')->columnSpanFull(),
                     ]),

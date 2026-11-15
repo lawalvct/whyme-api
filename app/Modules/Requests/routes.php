@@ -21,5 +21,6 @@ Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsurePhoneVerifi
         Route::post('{serviceRequest}/quotes', [ServiceRequestController::class, 'sendQuote'])->middleware('throttle:requests')->name('quotes.store');
         Route::post('{serviceRequest}/quotes/{quote}/accept', [ServiceRequestController::class, 'acceptQuote'])->middleware('throttle:requests')->name('quotes.accept');
         Route::post('{serviceRequest}/quotes/{quote}/decline', [ServiceRequestController::class, 'declineQuote'])->middleware('throttle:requests')->name('quotes.decline');
+        Route::post('{serviceRequest}/pay', [ServiceRequestController::class, 'pay'])->middleware('throttle:requests')->name('pay');
     });
 });

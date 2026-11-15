@@ -119,6 +119,21 @@ class PlatformDecisions extends Page
                         TextInput::make('listing_max_photos')->label('Photos per listing')->integer()->minValue(1)->maxValue(20)->required(),
                         TextInput::make('profile_max_photos')->label('Photos per business or provider page')->integer()->minValue(1)->maxValue(30)->required(),
                     ]),
+                Section::make('Pro plans and digital feature prices')
+                    ->description('Pro limits and website Business Center prices (MON01–MON06, DEC10–DEC13). Earlier purchases keep the price they were bought with.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('listing_cap_pro_product')->label('Pro active product listings')->integer()->minValue(1)->maxValue(5000)->required(),
+                        TextInput::make('listing_cap_pro_service')->label('Pro active service listings')->integer()->minValue(1)->maxValue(5000)->required(),
+                        TextInput::make('listing_max_photos_pro')->label('Pro photos per listing')->integer()->minValue(1)->maxValue(30)->required(),
+                        TextInput::make('profile_max_photos_pro')->label('Pro photos per business or provider page')->integer()->minValue(1)->maxValue(50)->required(),
+                        TextInput::make('price_vendor_pro_naira')->label('Vendor Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_provider_pro_naira')->label('Service Provider Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_featured_7d_naira')->label('Featured listing 7 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_featured_30d_naira')->label('Featured listing 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_job_standard_naira')->label('Standard job post 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_job_featured_naira')->label('Featured job post 30 days total (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                    ]),
                 Section::make('Support and apps')
                     ->columns(2)
                     ->schema([

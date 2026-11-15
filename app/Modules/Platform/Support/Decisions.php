@@ -36,6 +36,17 @@ final class Decisions
         'profile_max_photos' => ['profiles.max_photos.basic', 8, 'int'],
         'request_max_photos' => ['requests.max_photos.basic', 5, 'int'],
         'job_free_term_days' => ['jobs.free_term_days', 30, 'int'],
+        // Pro limits and digital feature prices (MON01–MON06, DEC10–DEC13)
+        'listing_cap_pro_product' => ['listings.cap.pro.product', 50, 'int'],
+        'listing_cap_pro_service' => ['listings.cap.pro.service', 25, 'int'],
+        'listing_max_photos_pro' => ['listings.max_photos.pro', 10, 'int'],
+        'profile_max_photos_pro' => ['profiles.max_photos.pro', 16, 'int'],
+        'price_vendor_pro_naira' => ['billing.price.vendor_pro_30d_kobo', 500_000, 'naira'],
+        'price_provider_pro_naira' => ['billing.price.provider_pro_30d_kobo', 500_000, 'naira'],
+        'price_featured_7d_naira' => ['billing.price.featured_listing_7d_kobo', 150_000, 'naira'],
+        'price_featured_30d_naira' => ['billing.price.featured_listing_30d_kobo', 400_000, 'naira'],
+        'price_job_standard_naira' => ['billing.price.job_standard_30d_kobo', 200_000, 'naira'],
+        'price_job_featured_naira' => ['billing.price.job_featured_30d_kobo', 280_000, 'naira'],
         // Support and apps (DEC22, docs/01 §5.6)
         'support_contact' => ['support.contact', null, 'text'],
         'min_version_android' => ['app.min_version.android', '0.0.0', 'text'],

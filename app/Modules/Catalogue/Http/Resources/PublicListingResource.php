@@ -77,6 +77,8 @@ class PublicListingResource extends JsonResource
                 'verified' => $this->sellerIsVerified(),
             ],
             'published_at' => $this->published_at?->toIso8601String(),
+            'is_featured' => $this->isFeatured(),
+            'featured_until' => $this->isFeatured() ? $this->featured_until?->toIso8601String() : null,
         ];
     }
 }

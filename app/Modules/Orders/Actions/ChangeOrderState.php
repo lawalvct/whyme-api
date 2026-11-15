@@ -10,6 +10,9 @@ use App\Modules\Orders\Http\Resources\OrderResource;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Settings;
+use App\Modules\Requests\Enums\RequestStatus;
+use App\Modules\Requests\Events\ServiceRequestUpdated;
+use App\Modules\Requests\Models\ServiceRequest;
 use App\Modules\Trust\Services\ContentGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +67,9 @@ class ChangeOrderState
             }
         }
 
-        $changed = DB::transaction(function () use ($actor, $order, $action, $rule, $version, $note) {
+        $syncedRequest = null;
+
+        $changed = DB::transaction(function () use ($actor, $order, $action, $rule, $version, $note, &$syncedRequest) {
             $fresh = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             if ($fresh->roleOf($actor) !== $rule['actor']) {
@@ -87,6 +92,9 @@ class ChangeOrderState
 
             $fresh->transition($rule['to'], $rule['actor'], $actor->getKey(), $note, ['action' => $action]);
             $this->sideEffects($fresh, $action);
+            if ($fresh->service_request_id !== null) {
+                $syncedRequest = $this->syncServiceRequest($fresh, $action, $actor->getKey(), $note);
+            }
             $fresh->version++;
             $fresh->save();
 
@@ -97,9 +105,80 @@ class ChangeOrderState
             return $order->fresh();
         }
 
+        if ($syncedRequest !== null) {
+            ServiceRequestUpdated::dispatch($syncedRequest);
+        }
+
         OrderUpdated::dispatch($changed);
 
         return $changed;
+    }
+
+    private function syncServiceRequest(Order $order, string $action, string $actorId, ?string $note): ?ServiceRequest
+    {
+        $serviceRequest = ServiceRequest::whereKey($order->service_request_id)->lockForUpdate()->first();
+        if ($serviceRequest === null) {
+            return null;
+        }
+
+        switch ($action) {
+            case 'accept':
+                if ($serviceRequest->status === RequestStatus::Submitted) {
+                    $serviceRequest->transition(RequestStatus::Accepted, 'provider', $actorId, $note, ['action' => 'accept']);
+                    $serviceRequest->accepted_at ??= now();
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+
+                    return $serviceRequest;
+                }
+                break;
+
+            case 'dispatch':
+                if ($serviceRequest->status === RequestStatus::Accepted) {
+                    $serviceRequest->transition(RequestStatus::InProgress, 'provider', $actorId, $note, ['action' => 'start']);
+                    $serviceRequest->started_at ??= now();
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+
+                    return $serviceRequest;
+                }
+                break;
+
+            case 'complete':
+                if (in_array($serviceRequest->status, [RequestStatus::Accepted, RequestStatus::InProgress], true)) {
+                    $serviceRequest->transition(RequestStatus::CompletionSubmitted, 'provider', $actorId, $note, ['action' => 'complete']);
+                    $serviceRequest->started_at ??= now();
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+
+                    return $serviceRequest;
+                }
+                break;
+
+            case 'confirm':
+                if (in_array($serviceRequest->status, [RequestStatus::InProgress, RequestStatus::CompletionSubmitted], true)) {
+                    $serviceRequest->transition(RequestStatus::Completed, 'customer', $actorId, $note, ['action' => 'confirm']);
+                    $serviceRequest->completed_at = now();
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+
+                    return $serviceRequest;
+                }
+                break;
+
+            case 'decline':
+                if (in_array($serviceRequest->status, [RequestStatus::Submitted, RequestStatus::Accepted], true)) {
+                    $serviceRequest->transition(RequestStatus::Declined, 'provider', $actorId, $note, ['action' => 'decline']);
+                    $serviceRequest->cancelled_at = now();
+                    $serviceRequest->version++;
+                    $serviceRequest->save();
+
+                    return $serviceRequest;
+                }
+                break;
+        }
+
+        return null;
     }
 
     private function sideEffects(Order $order, string $action): void

@@ -3,6 +3,11 @@
 namespace App\Modules\Requests\Http\Controllers;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Actions\PayForOrder;
+use App\Modules\Orders\Actions\PlaceServiceOrder;
+use App\Modules\Orders\Http\Requests\PayOrderRequest;
+use App\Modules\Orders\Http\Resources\OrderResource;
+use App\Modules\Payments\Enums\PaymentState;
 use App\Modules\Requests\Actions\AcceptServiceQuote;
 use App\Modules\Requests\Actions\ChangeServiceRequestState;
 use App\Modules\Requests\Actions\CreateServiceRequest;
@@ -197,6 +202,31 @@ class ServiceRequestController
         );
 
         return ServiceRequestResource::make($this->load($changed));
+    }
+
+    /**
+     * Customer: open protected checkout for the agreed quote amount on this service request (ORD05, JRN02).
+     * Creates or reuses the linked protected order (`kind = service`) and returns Paystack's `checkout_url`.
+     */
+    public function pay(
+        PayOrderRequest $request,
+        string $serviceRequest,
+        PlaceServiceOrder $placeServiceOrder,
+        PayForOrder $payForOrder,
+    ): JsonResponse {
+        $found = $this->find($request->user(), $serviceRequest);
+        $order = $placeServiceOrder->handle($request->user(), $found);
+        $intent = $payForOrder->handle($request->user(), $order, $request->validated('gateway') ?? 'paystack');
+
+        $freshOrder = $order->fresh()->load(['buyer', 'seller', 'deliveryLocation', 'latestPayment', 'latestDispute', 'refunds', 'latestPayout']);
+
+        return response()->json(['data' => [
+            'checkout_url' => $intent->state === PaymentState::AwaitingPayment ? $intent->checkout_url : null,
+            'reference' => $intent->id,
+            'order_id' => $freshOrder->id,
+            'order' => OrderResource::make($freshOrder),
+            'request' => ServiceRequestResource::make($this->load($found->fresh())),
+        ]]);
     }
 
     /**

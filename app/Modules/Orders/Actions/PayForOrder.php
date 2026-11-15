@@ -10,6 +10,8 @@ use App\Modules\Orders\Services\Checkout;
 use App\Modules\Payments\Actions\StartCheckout;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Platform\Exceptions\ApiException;
+use App\Modules\Requests\Enums\RequestStatus;
+use App\Modules\Requests\Models\ServiceRequest;
 
 /**
  * Opens the gateway's checkout for an unpaid order. The amount is the order's own total;
@@ -35,14 +37,22 @@ class PayForOrder
         }
 
         $this->checkout->terms();
-        // Still for sale, and still enough left: a listing taken down or sold out since
-        // the order was placed can't be paid for.
-        $listing = Listing::published()->find($order->listing_id);
-        if ($listing === null) {
-            throw new ApiException('listing_unavailable', 409);
-        }
-        if ($listing->quantity !== null && $listing->quantity < $order->quantity) {
-            throw new ApiException('not_enough_stock', 409, data: ['available_quantity' => $listing->quantity]);
+
+        if ($order->service_request_id !== null) {
+            $serviceRequest = ServiceRequest::find($order->service_request_id);
+            if ($serviceRequest === null || in_array($serviceRequest->status, [RequestStatus::Cancelled, RequestStatus::Declined, RequestStatus::Rejected], true)) {
+                throw new ApiException('order_cancelled', 409);
+            }
+        } else {
+            // Still for sale, and still enough left: a listing taken down or sold out since
+            // the order was placed can't be paid for.
+            $listing = Listing::published()->find($order->listing_id);
+            if ($listing === null) {
+                throw new ApiException('listing_unavailable', 409);
+            }
+            if ($listing->quantity !== null && $listing->quantity < $order->quantity) {
+                throw new ApiException('not_enough_stock', 409, data: ['available_quantity' => $listing->quantity]);
+            }
         }
 
         return $this->startCheckout->handle(

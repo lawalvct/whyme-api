@@ -62,7 +62,12 @@ class OwnerVacancyController
 
     public function submit(VacancyTransitionRequest $request, string $vacancy, SubmitVacancy $action): OwnerVacancyResource
     {
-        $submitted = $action->handle($request->user(), $this->own($request, $vacancy), (int) $request->validated('version'));
+        $submitted = $action->handle(
+            $request->user(),
+            $this->own($request, $vacancy),
+            (int) $request->validated('version'),
+            (bool) $request->validated('prefer_featured', false),
+        );
 
         return OwnerVacancyResource::make($submitted->load(OwnerVacancyResource::WITH));
     }

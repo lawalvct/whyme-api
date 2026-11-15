@@ -3,7 +3,13 @@
 namespace App\Modules\Requests\Actions;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Orders\Actions\ChangeOrderState;
+use App\Modules\Orders\Enums\FulfilmentState;
+use App\Modules\Orders\Enums\FundsState;
+use App\Modules\Orders\Events\OrderUpdated;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Platform\Exceptions\ApiException;
+use App\Modules\Platform\Services\Settings;
 use App\Modules\Requests\Enums\QuoteStatus;
 use App\Modules\Requests\Enums\RequestStatus;
 use App\Modules\Requests\Events\ServiceRequestUpdated;
@@ -62,7 +68,10 @@ class ChangeServiceRequestState
         ],
     ];
 
-    public function __construct(private readonly ContentGuard $guard) {}
+    public function __construct(
+        private readonly ContentGuard $guard,
+        private readonly Settings $settings,
+    ) {}
 
     /**
      * @param  key-of<self::RULES>  $action
@@ -78,7 +87,9 @@ class ChangeServiceRequestState
             }
         }
 
-        $changed = DB::transaction(function () use ($actor, $serviceRequest, $action, $rule, $version, $note) {
+        $syncedOrder = null;
+
+        $changed = DB::transaction(function () use ($actor, $serviceRequest, $action, $rule, $version, $note, &$syncedOrder) {
             $fresh = ServiceRequest::whereKey($serviceRequest->getKey())->lockForUpdate()->firstOrFail();
 
             if ($fresh->roleOf($actor) !== $rule['actor']) {
@@ -98,8 +109,24 @@ class ChangeServiceRequestState
                 throw $this->conflict($fresh, 'quote_not_accepted');
             }
 
+            $order = $fresh->order_id !== null
+                ? Order::whereKey($fresh->order_id)->lockForUpdate()->first()
+                : null;
+
+            if ($order !== null) {
+                if ($action === 'cancel' && $order->paid_at !== null) {
+                    throw $this->conflict($fresh, 'invalid_transition');
+                }
+                if ($action === 'confirm' && $order->hasActiveDispute()) {
+                    throw $this->conflict($fresh, 'dispute_open');
+                }
+            }
+
             $fresh->transition($rule['to'], $rule['actor'], $actor->getKey(), $note, ['action' => $action]);
             $this->sideEffects($fresh, $action);
+            if ($order !== null) {
+                $syncedOrder = $this->syncOrder($order, $action, $actor->getKey(), $note);
+            }
             $fresh->version++;
             $fresh->save();
 
@@ -110,9 +137,91 @@ class ChangeServiceRequestState
             return $serviceRequest->fresh();
         }
 
+        if ($syncedOrder !== null) {
+            OrderUpdated::dispatch($syncedOrder);
+        }
+
         ServiceRequestUpdated::dispatch($changed);
 
         return $changed;
+    }
+
+    private function syncOrder(Order $order, string $action, string $actorId, ?string $note): ?Order
+    {
+        switch ($action) {
+            case 'start':
+                if ($order->paid_at !== null && in_array($order->fulfilment_state, [FulfilmentState::Paid, FulfilmentState::Accepted], true)) {
+                    if ($order->fulfilment_state === FulfilmentState::Paid) {
+                        $order->transition(FulfilmentState::Accepted, 'seller', $actorId, null, ['action' => 'accept']);
+                    }
+                    $order->transition(FulfilmentState::Dispatched, 'seller', $actorId, $note, ['action' => 'dispatch']);
+                    $order->version++;
+                    $order->save();
+
+                    return $order;
+                }
+                break;
+
+            case 'complete':
+                if ($order->paid_at !== null && in_array($order->fulfilment_state, [FulfilmentState::Paid, FulfilmentState::Accepted, FulfilmentState::Dispatched], true)) {
+                    if ($order->fulfilment_state === FulfilmentState::Paid) {
+                        $order->transition(FulfilmentState::Accepted, 'seller', $actorId, null, ['action' => 'accept']);
+                    }
+                    $order->transition(FulfilmentState::CompletionSubmitted, 'seller', $actorId, $note, ['action' => 'complete']);
+                    $order->confirm_due_at = now()->addDays(max(1, (int) $this->settings->get('orders.confirm_window_days', 3)));
+                    $order->version++;
+                    $order->save();
+
+                    return $order;
+                }
+                break;
+
+            case 'confirm':
+                if ($order->paid_at !== null && in_array($order->fulfilment_state, [FulfilmentState::Paid, FulfilmentState::Accepted, FulfilmentState::Dispatched, FulfilmentState::CompletionSubmitted], true)) {
+                    $order->transition(FulfilmentState::Completed, 'buyer', $actorId, $note, ['action' => 'confirm']);
+                    if ($order->attention === ChangeOrderState::BUYER_SILENT) {
+                        $order->attention = null;
+                        $order->logEvent('attention', ChangeOrderState::BUYER_SILENT, 'cleared', 'buyer', $order->buyer_id);
+                    }
+                    $order->confirm_due_at = null;
+                    if ($order->funds_state === FundsState::Held && $order->attention === null) {
+                        $order->transition(FundsState::ReleaseEligible, 'buyer', $order->buyer_id);
+                    }
+                    $order->version++;
+                    $order->save();
+
+                    return $order;
+                }
+                break;
+
+            case 'decline':
+                if ($order->fulfilment_state !== FulfilmentState::Cancelled) {
+                    $order->transition(FulfilmentState::Cancelled, 'seller', $actorId, $note, ['action' => 'decline']);
+                    $order->cancelled_at = now();
+                    if ($order->paid_at !== null) {
+                        $order->attention = 'refund_due';
+                        $order->logEvent('attention', null, 'refund_due', 'system');
+                    }
+                    $order->version++;
+                    $order->save();
+
+                    return $order;
+                }
+                break;
+
+            case 'cancel':
+                if ($order->paid_at === null && $order->fulfilment_state === FulfilmentState::AwaitingPayment) {
+                    $order->transition(FulfilmentState::Cancelled, 'buyer', $actorId, $note, ['action' => 'cancel']);
+                    $order->cancelled_at = now();
+                    $order->version++;
+                    $order->save();
+
+                    return $order;
+                }
+                break;
+        }
+
+        return null;
     }
 
     private function sideEffects(ServiceRequest $serviceRequest, string $action): void

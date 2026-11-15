@@ -32,6 +32,7 @@ class ServiceRequestResource extends JsonResource
         'location',
         'photos',
         'quotes',
+        'order.latestPayment',
     ];
 
     /**
@@ -73,6 +74,19 @@ class ServiceRequestResource extends JsonResource
             : [];
 
         $latestQuote = $quotes !== [] ? $quotes[array_key_last($quotes)] : null;
+
+        /** @var array{id: string, number: string, total_kobo: int, fulfilment_state: string, funds_state: string, paid_at: string|null, payment_state: string|null}|null $orderSummary */
+        $orderSummary = $this->relationLoaded('order') && $this->order !== null ? [
+            'id' => $this->order->id,
+            'number' => $this->order->number,
+            'total_kobo' => $this->order->total_kobo,
+            'fulfilment_state' => $this->order->fulfilment_state->value,
+            'funds_state' => $this->order->funds_state->value,
+            'paid_at' => $this->order->paid_at?->toIso8601String(),
+            'payment_state' => $role === 'customer' && $this->order->relationLoaded('latestPayment')
+                ? $this->order->latestPayment?->state->value
+                : null,
+        ] : null;
 
         return [
             'id' => $this->id,
@@ -118,6 +132,8 @@ class ServiceRequestResource extends JsonResource
             'agreed_amount_kobo' => $this->agreed_amount_kobo,
             'agreed_scope' => $this->agreed_scope,
             'quote_accepted_at' => $this->quote_accepted_at?->toIso8601String(),
+            'order_id' => $this->order_id,
+            'order' => $orderSummary,
             'latest_quote' => $latestQuote,
             'quotes' => $quotes,
             'photos' => $photos,
@@ -140,6 +156,8 @@ class ServiceRequestResource extends JsonResource
                     'note' => in_array($e->actor_type, ['customer', 'provider'], true) ? $e->reason : null,
                     'quote_version' => isset($e->data['quote_version']) ? (int) $e->data['quote_version'] : null,
                     'amount_kobo' => isset($e->data['amount_kobo']) ? (int) $e->data['amount_kobo'] : null,
+                    'order_id' => isset($e->data['order_id']) ? (string) $e->data['order_id'] : null,
+                    'order_number' => isset($e->data['order_number']) ? (string) $e->data['order_number'] : null,
                     'at' => $e->created_at?->toIso8601String(),
                 ])->values()->all()),
         ];

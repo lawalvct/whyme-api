@@ -8,6 +8,7 @@ use App\Modules\Identity\Enums\Capability;
 use App\Modules\Identity\Models\User;
 use App\Modules\Jobs\Actions\Concerns\LocksVacancies;
 use App\Modules\Jobs\Enums\VacancyStatus;
+use App\Modules\Jobs\Models\JobEntitlement;
 use App\Modules\Jobs\Models\Vacancy;
 use App\Modules\Jobs\Services\JobEntitlementService;
 use App\Modules\Platform\Exceptions\ApiException;
@@ -32,9 +33,9 @@ class SubmitVacancy
         private readonly Features $features,
     ) {}
 
-    public function handle(User $employer, Vacancy $vacancy, int $version): Vacancy
+    public function handle(User $employer, Vacancy $vacancy, int $version, bool $preferFeatured = false): Vacancy
     {
-        $vacancy = DB::transaction(function () use ($employer, $vacancy, $version) {
+        $vacancy = DB::transaction(function () use ($employer, $vacancy, $version, $preferFeatured) {
             User::whereKey($employer->getKey())->lockForUpdate()->first();
             $fresh = $this->lockFresh($vacancy);
             $this->assertVersion($fresh, $version);
@@ -48,16 +49,24 @@ class SubmitVacancy
             }
 
             $this->assertComplete($fresh);
-            $this->entitlements->assertCanSubmit($employer, $fresh);
+            $this->entitlements->assertCanSubmit($employer, $fresh, $preferFeatured);
+
+            if ($preferFeatured) {
+                $fresh->is_featured = true;
+            }
 
             $scan = $this->content->screen($fresh, UpdateVacancy::SCREENED_FIELDS);
             $needsReview = ! $scan->isAllowed() || $this->features->enabled('vacancies_require_review');
 
             if (! $needsReview) {
-                $entitlement = $this->entitlements->consumeOnPublish($employer, $fresh);
+                $entitlement = $this->entitlements->consumeOnPublish($employer, $fresh, $preferFeatured);
                 $fresh->status = VacancyStatus::Published;
                 $fresh->published_at = now();
                 $fresh->expires_at = $entitlement->expires_at;
+                if ($entitlement->kind === JobEntitlement::KIND_FEATURED) {
+                    $fresh->is_featured = true;
+                    $fresh->featured_until = $entitlement->expires_at;
+                }
             } else {
                 $fresh->status = VacancyStatus::PendingReview;
             }

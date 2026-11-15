@@ -1185,6 +1185,770 @@
                 }
             }
         },
+        "/v1/billing/catalog": {
+            "get": {
+                "operationId": "v1.billing.catalog",
+                "tags": [
+                    "Billing"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "kind": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": "string"
+                                                            },
+                                                            "price_kobo": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string",
+                                                                "const": "NGN"
+                                                            },
+                                                            "term_days": {
+                                                                "type": "string"
+                                                            },
+                                                            "ios_store_sku": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "sku",
+                                                            "kind",
+                                                            "title",
+                                                            "description",
+                                                            "price_kobo",
+                                                            "currency",
+                                                            "term_days",
+                                                            "ios_store_sku"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/me/billing": {
+            "get": {
+                "operationId": "v1.me.billing.overview",
+                "tags": [
+                    "Billing"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "catalog": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "kind": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": "string"
+                                                            },
+                                                            "price_kobo": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string",
+                                                                "const": "NGN"
+                                                            },
+                                                            "term_days": {
+                                                                "type": "string"
+                                                            },
+                                                            "ios_store_sku": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "sku",
+                                                            "kind",
+                                                            "title",
+                                                            "description",
+                                                            "price_kobo",
+                                                            "currency",
+                                                            "term_days",
+                                                            "ios_store_sku"
+                                                        ]
+                                                    }
+                                                },
+                                                "summary": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "vendor_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "provider_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "jobs": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "free_job_available": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "free_job_consumed_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "free_term_days": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "standard_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "featured_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "free_job_available",
+                                                                "free_job_consumed_at",
+                                                                "free_term_days",
+                                                                "standard_credits_available",
+                                                                "featured_credits_available"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "vendor_plan",
+                                                        "provider_plan",
+                                                        "jobs"
+                                                    ]
+                                                },
+                                                "subscriptions": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "featured_placements": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "purchases": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "catalog",
+                                                "summary",
+                                                "subscriptions",
+                                                "featured_placements",
+                                                "purchases"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/billing/purchases": {
+            "post": {
+                "operationId": "v1.me.billing.purchases.store",
+                "tags": [
+                    "Billing"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateBillingPurchaseRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "checkout_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reference": {
+                                                    "type": "string"
+                                                },
+                                                "purchase": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "summary": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "vendor_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "provider_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "jobs": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "free_job_available": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "free_job_consumed_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "free_term_days": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "standard_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "featured_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "free_job_available",
+                                                                "free_job_consumed_at",
+                                                                "free_term_days",
+                                                                "standard_credits_available",
+                                                                "featured_credits_available"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "vendor_plan",
+                                                        "provider_plan",
+                                                        "jobs"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "checkout_url",
+                                                "reference",
+                                                "purchase",
+                                                "summary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/billing/purchases/{purchase}/check": {
+            "post": {
+                "operationId": "v1.me.billing.purchases.check",
+                "tags": [
+                    "Billing"
+                ],
+                "parameters": [
+                    {
+                        "name": "purchase",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "purchase": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "summary": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "vendor_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "provider_plan": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pro",
+                                                                        "basic"
+                                                                    ]
+                                                                },
+                                                                "ends_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "used": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "basic_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "pro_cap": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "over_limit_count": {
+                                                                    "type": "number"
+                                                                },
+                                                                "max_listing_photos": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "max_profile_photos": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "ends_at",
+                                                                "cap",
+                                                                "used",
+                                                                "basic_cap",
+                                                                "pro_cap",
+                                                                "over_limit_count",
+                                                                "max_listing_photos",
+                                                                "max_profile_photos"
+                                                            ]
+                                                        },
+                                                        "jobs": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "free_job_available": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "free_job_consumed_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "free_term_days": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "standard_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "featured_credits_available": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "free_job_available",
+                                                                "free_job_consumed_at",
+                                                                "free_term_days",
+                                                                "standard_credits_available",
+                                                                "featured_credits_available"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "vendor_plan",
+                                                        "provider_plan",
+                                                        "jobs"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "purchase",
+                                                "summary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/billing/keep-listings": {
+            "post": {
+                "operationId": "v1.me.billing.keep-listings",
+                "tags": [
+                    "Billing"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/KeepListingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/broadcasting/auth": {
             "get": {
                 "operationId": "broadcast.authenticate",
@@ -1937,12 +2701,22 @@
                                                         },
                                                         "free_term_days": {
                                                             "type": "integer"
+                                                        },
+                                                        "standard_credits_available": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "featured_credits_available": {
+                                                            "type": "integer",
+                                                            "minimum": 0
                                                         }
                                                     },
                                                     "required": [
                                                         "free_job_available",
                                                         "free_job_consumed_at",
-                                                        "free_term_days"
+                                                        "free_term_days",
+                                                        "standard_credits_available",
+                                                        "featured_credits_available"
                                                     ]
                                                 }
                                             },
@@ -2007,12 +2781,22 @@
                                                         },
                                                         "free_term_days": {
                                                             "type": "integer"
+                                                        },
+                                                        "standard_credits_available": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "featured_credits_available": {
+                                                            "type": "integer",
+                                                            "minimum": 0
                                                         }
                                                     },
                                                     "required": [
                                                         "free_job_available",
                                                         "free_job_consumed_at",
-                                                        "free_term_days"
+                                                        "free_term_days",
+                                                        "standard_credits_available",
+                                                        "featured_credits_available"
                                                     ]
                                                 }
                                             },
@@ -4857,6 +5641,16 @@
                             ],
                             "minimum": 0
                         }
+                    },
+                    {
+                        "name": "featured",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -5715,6 +6509,16 @@
                         }
                     },
                     {
+                        "name": "featured",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "q",
                         "in": "query",
                         "required": true,
@@ -5854,13 +6658,18 @@
                                                     "name"
                                                 ]
                                             }
+                                        },
+                                        "sponsored": {
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
                                         "data",
                                         "links",
                                         "meta",
-                                        "categories"
+                                        "categories",
+                                        "sponsored"
                                     ]
                                 }
                             }
@@ -7288,6 +8097,97 @@
                 }
             }
         },
+        "/v1/requests/{serviceRequest}/pay": {
+            "post": {
+                "operationId": "requests.pay",
+                "summary": "Customer: open protected checkout for the agreed quote amount on this service request (ORD05, JRN02).\nCreates or reuses the linked protected order (`kind = service`) and returns Paystack's `checkout_url`",
+                "tags": [
+                    "ServiceRequest"
+                ],
+                "parameters": [
+                    {
+                        "name": "serviceRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PayOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "checkout_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reference": {
+                                                    "type": "string"
+                                                },
+                                                "order_id": {
+                                                    "type": "string"
+                                                },
+                                                "order": {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                "request": {
+                                                    "allOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/ServiceRequestResource"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "events"
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "checkout_url",
+                                                "reference",
+                                                "order_id",
+                                                "order",
+                                                "request"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/sitemap": {
             "get": {
                 "operationId": "sitemap",
@@ -8142,6 +9042,19 @@
                 ],
                 "title": "AttachCvRequest"
             },
+            "BillingSku": {
+                "type": "string",
+                "description": "Digital feature SKUs sold on the website Business Center (MON01\u2013MON03, PAY03, PAY09).\n",
+                "enum": [
+                    "vendor_pro_30d",
+                    "provider_pro_30d",
+                    "featured_listing_7d",
+                    "featured_listing_30d",
+                    "job_standard_30d",
+                    "job_featured_30d"
+                ],
+                "title": "BillingSku"
+            },
             "Capability": {
                 "type": "string",
                 "description": "Selling, service and employer features are added to the one account (ACC01, ACC07). Buying, requesting services and applying need no capability.\n",
@@ -8489,6 +9402,56 @@
                     "created_at"
                 ],
                 "title": "ConversationResource"
+            },
+            "CreateBillingPurchaseRequest": {
+                "type": "object",
+                "properties": {
+                    "sku": {
+                        "$ref": "#/components/schemas/BillingSku"
+                    },
+                    "listing_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "vacancy_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expected_price_kobo": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0
+                    },
+                    "gateway": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "paystack",
+                            "flutterwave",
+                            "nomba",
+                            null
+                        ]
+                    },
+                    "client_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "sku"
+                ],
+                "title": "CreateBillingPurchaseRequest"
             },
             "CvResource": {
                 "type": "object",
@@ -8880,6 +9843,27 @@
                 },
                 "title": "GenerateCvRequest"
             },
+            "KeepListingsRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/ListingKind"
+                    },
+                    "listing_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "kind",
+                    "listing_ids"
+                ],
+                "title": "KeepListingsRequest"
+            },
             "ListingKind": {
                 "type": "string",
                 "enum": [
@@ -9137,6 +10121,30 @@
                             "null"
                         ]
                     },
+                    "service_request_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "service_request_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "agreed_scope": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "quote_version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "thumb": {
                         "type": [
                             "string",
@@ -9215,7 +10223,8 @@
                         "type": "string",
                         "enum": [
                             "pickup",
-                            "delivery"
+                            "delivery",
+                            "service"
                         ]
                     },
                     "delivery": {
@@ -9562,6 +10571,10 @@
                     "kind",
                     "title",
                     "listing_id",
+                    "service_request_id",
+                    "service_request_number",
+                    "agreed_scope",
+                    "quote_version",
                     "thumb",
                     "refund_policy",
                     "other_party",
@@ -9807,6 +10820,15 @@
                             "null"
                         ]
                     },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
+                    "featured_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "expires_at": {
                         "type": [
                             "string",
@@ -9849,6 +10871,8 @@
                     "version",
                     "submitted_at",
                     "published_at",
+                    "is_featured",
+                    "featured_until",
                     "expires_at",
                     "created_at",
                     "updated_at"
@@ -10277,6 +11301,15 @@
                     "is_open": {
                         "type": "boolean"
                     },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
+                    "featured_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "applications_count": {
                         "type": "integer"
                     },
@@ -10343,6 +11376,8 @@
                     "deadline_at",
                     "application_method",
                     "is_open",
+                    "is_featured",
+                    "featured_until",
                     "applications_count",
                     "version",
                     "submitted_at",
@@ -10720,6 +11755,15 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
+                    "featured_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -10739,7 +11783,9 @@
                     "category",
                     "location",
                     "seller",
-                    "published_at"
+                    "published_at",
+                    "is_featured",
+                    "featured_until"
                 ],
                 "title": "PublicListingResource"
             },
@@ -11021,6 +12067,15 @@
                     "is_open": {
                         "type": "boolean"
                     },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
+                    "featured_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "category": {
                         "type": "object",
                         "properties": {
@@ -11109,6 +12164,8 @@
                     "deadline_at",
                     "application_method",
                     "is_open",
+                    "is_featured",
+                    "featured_until",
                     "category",
                     "location",
                     "employer",
@@ -12003,6 +13060,86 @@
                             "null"
                         ]
                     },
+                    "order_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "order": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "number": {
+                                "type": "string"
+                            },
+                            "total_kobo": {
+                                "type": "integer"
+                            },
+                            "fulfilment_state": {
+                                "type": "string",
+                                "enum": [
+                                    "awaiting_payment",
+                                    "paid",
+                                    "accepted",
+                                    "in_progress",
+                                    "dispatched",
+                                    "completion_submitted",
+                                    "completed",
+                                    "cancelled"
+                                ]
+                            },
+                            "funds_state": {
+                                "type": "string",
+                                "enum": [
+                                    "awaiting_collection",
+                                    "held",
+                                    "release_eligible",
+                                    "payout_reserved",
+                                    "released",
+                                    "refund_reserved",
+                                    "refunded"
+                                ]
+                            },
+                            "paid_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "payment_state": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "enum": [
+                                    "created",
+                                    "awaiting_payment",
+                                    "pending_verification",
+                                    "succeeded",
+                                    "failed",
+                                    "cancelled",
+                                    "unknown",
+                                    "reconciliation_required",
+                                    null
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "number",
+                            "total_kobo",
+                            "fulfilment_state",
+                            "funds_state",
+                            "paid_at",
+                            "payment_state"
+                        ]
+                    },
                     "latest_quote": {
                         "type": [
                             "object",
@@ -12298,6 +13435,18 @@
                                         "null"
                                     ]
                                 },
+                                "order_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "order_number": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
                                 "at": {
                                     "type": "string"
                                 }
@@ -12308,6 +13457,8 @@
                                 "note",
                                 "quote_version",
                                 "amount_kobo",
+                                "order_id",
+                                "order_number",
                                 "at"
                             ]
                         }
@@ -12336,6 +13487,8 @@
                     "agreed_amount_kobo",
                     "agreed_scope",
                     "quote_accepted_at",
+                    "order_id",
+                    "order",
                     "latest_quote",
                     "quotes",
                     "photos",
@@ -13196,6 +14349,12 @@
                     "version": {
                         "type": "integer",
                         "minimum": 1
+                    },
+                    "prefer_featured": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -13243,6 +14402,25 @@
             }
         },
         "responses": {
+            "AuthenticationException": {
+                "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
             "ValidationException": {
                 "description": "Validation error",
                 "content": {
@@ -13268,25 +14446,6 @@
                             "required": [
                                 "message",
                                 "errors"
-                            ]
-                        }
-                    }
-                }
-            },
-            "AuthenticationException": {
-                "description": "Unauthenticated",
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string",
-                                    "description": "Error overview."
-                                }
-                            },
-                            "required": [
-                                "message"
                             ]
                         }
                     }

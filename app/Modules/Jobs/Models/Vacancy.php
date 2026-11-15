@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'client_id', 'employer_id', 'category_id', 'location_id', 'title', 'company_name',
     'employment_type', 'description', 'requirements', 'experience',
     'salary_min_kobo', 'salary_max_kobo', 'currency', 'deadline_at', 'application_method',
+    'is_featured', 'featured_until',
 ])]
 class Vacancy extends Model
 {
@@ -67,13 +68,23 @@ class Vacancy extends Model
             'salary_min_kobo' => 'integer',
             'salary_max_kobo' => 'integer',
             'deadline_at' => 'datetime',
+            'is_featured' => 'boolean',
             'moderation_flags' => 'array',
             'version' => 'integer',
             'submitted_at' => 'datetime',
             'published_at' => 'datetime',
+            'featured_until' => 'datetime',
             'expires_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
+    }
+
+    public function isFeatured(): bool
+    {
+        return (bool) $this->is_featured
+            && $this->status === VacancyStatus::Published
+            && ! $this->trashed()
+            && ($this->featured_until === null || $this->featured_until->isFuture());
     }
 
     /**

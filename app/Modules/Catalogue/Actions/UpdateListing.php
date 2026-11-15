@@ -56,7 +56,7 @@ class UpdateListing
             }
 
             $photosChanged = array_key_exists('photo_ids', $data)
-                && $this->photos->replace($fresh, 'photos', $data['photo_ids'] ?? [], $this->limits->listing(), 'photo_ids');
+                && $this->photos->replace($fresh, 'photos', $data['photo_ids'] ?? [], $this->limits->listing($fresh->seller, $fresh->kind), 'photo_ids');
 
             // The refund policy has its own review: changing it never sends the listing back to review.
             if (array_key_exists('refund_policy', $data)) {

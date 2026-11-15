@@ -58,8 +58,21 @@ class SearchController
             $misses->record($parsed->normalised, $filters['kind']);
         }
 
+        // Featured items appear in a separate Sponsored slot and are never mixed into the organic score (MON05, UX04, docs/01 §10).
+        $sponsored = [];
+        if ($results->onFirstPage() && ! $parsed->isEmpty()) {
+            $sponsoredQuery = Listing::featured()
+                ->with(PublicListingResource::WITH)
+                ->matching($filters);
+            $search->apply($sponsoredQuery, $parsed);
+            $sponsored = PublicListingResource::collection(
+                $sponsoredQuery->orderByDesc('featured_until')->limit(4)->get()
+            )->resolve($request);
+        }
+
         return PublicListingResource::collection($results)->additional([
             'categories' => $this->matchingCategories($taxonomy, $parsed, $filters['kind']),
+            'sponsored' => $sponsored,
         ]);
     }
 

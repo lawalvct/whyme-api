@@ -49,6 +49,10 @@ class OrderResource extends JsonResource
             'kind' => $this->kind->value,
             'title' => $this->title,
             'listing_id' => $this->listing_id,
+            'service_request_id' => $this->service_request_id,
+            'service_request_number' => isset($snapshot['service_request_number']) ? (string) $snapshot['service_request_number'] : null,
+            'agreed_scope' => isset($snapshot['agreed_scope']) ? (string) $snapshot['agreed_scope'] : null,
+            'quote_version' => isset($snapshot['quote_version']) ? (int) $snapshot['quote_version'] : null,
             'thumb' => $snapshot['thumb'] ?? null,
             /** The seller's approved returns policy when the order was placed. Null: standard WHY ME protection only. */
             'refund_policy' => isset($snapshot['refund_policy']) && is_array($snapshot['refund_policy']) ? [
@@ -68,7 +72,7 @@ class OrderResource extends JsonResource
             'currency' => $this->currency,
             /** What the seller is owed on release. Null for the buyer. */
             'seller_net_kobo' => $role === 'seller' ? $this->sellerNet($refunded) : null,
-            /** @var 'pickup'|'delivery' */
+            /** @var 'pickup'|'delivery'|'service' */
             'fulfilment_method' => $this->fulfilment_method,
             'delivery' => $this->fulfilment_method === 'delivery' && $details !== null ? [
                 'area' => $this->deliveryLocation?->name,

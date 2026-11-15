@@ -50,7 +50,7 @@ class CreateListing
             }
 
             if (! empty($data['photo_ids'])) {
-                $this->photos->replace($listing, 'photos', $data['photo_ids'], $this->limits->listing(), 'photo_ids');
+                $this->photos->replace($listing, 'photos', $data['photo_ids'], $this->limits->listing($seller, $kind), 'photo_ids');
             }
             if (array_key_exists('refund_policy', $data)) {
                 app(SaveRefundPolicy::class)->handle($listing, $data['refund_policy']);

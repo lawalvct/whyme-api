@@ -80,9 +80,18 @@ class Listing extends Model implements HasPublicMedia
             'moderation_flags' => 'array',
             'submitted_at' => 'datetime',
             'published_at' => 'datetime',
+            'featured_until' => 'datetime',
             'expires_at' => 'datetime',
             'version' => 'integer',
         ];
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->status === ListingStatus::Published
+            && ! $this->trashed()
+            && $this->featured_until !== null
+            && $this->featured_until->isFuture();
     }
 
     /**
@@ -183,10 +192,20 @@ class Listing extends Model implements HasPublicMedia
     }
 
     /**
+     * @param  Builder<Listing>  $query
+     */
+    public function scopeFeatured(Builder $query): void
+    {
+        $query->where('status', ListingStatus::Published)
+            ->whereNotNull('featured_until')
+            ->where('featured_until', '>', now());
+    }
+
+    /**
      * The browse and search filters (UX05), from ListingFiltersRequest::filters().
      *
      * @param  Builder<Listing>  $query
-     * @param  array{kind?: string|null, category_id?: int|null, location_ids?: list<int>|null, min_price?: int|null, max_price?: int|null}  $filters
+     * @param  array{kind?: string|null, category_id?: int|null, location_ids?: list<int>|null, min_price?: int|null, max_price?: int|null, featured?: bool|null}  $filters
      */
     public function scopeMatching(Builder $query, array $filters): void
     {
@@ -195,7 +214,8 @@ class Listing extends Model implements HasPublicMedia
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when(($filters['location_ids'] ?? null) !== null, fn ($q) => $q->whereIn('location_id', $filters['location_ids']))
             ->when(($filters['min_price'] ?? null) !== null, fn ($q) => $q->where('price_kobo', '>=', $filters['min_price']))
-            ->when(($filters['max_price'] ?? null) !== null, fn ($q) => $q->where('price_kobo', '<=', $filters['max_price']));
+            ->when(($filters['max_price'] ?? null) !== null, fn ($q) => $q->where('price_kobo', '<=', $filters['max_price']))
+            ->when(($filters['featured'] ?? null) === true, fn ($q) => $q->whereNotNull('featured_until')->where('featured_until', '>', now()));
     }
 
     /**

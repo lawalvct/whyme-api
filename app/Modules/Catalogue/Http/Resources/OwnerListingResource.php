@@ -65,6 +65,8 @@ class OwnerListingResource extends JsonResource
             'version' => $this->version,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
             'published_at' => $this->published_at?->toIso8601String(),
+            'is_featured' => $this->isFeatured(),
+            'featured_until' => $this->featured_until?->toIso8601String(),
             'expires_at' => $this->expires_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

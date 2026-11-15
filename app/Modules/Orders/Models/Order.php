@@ -12,6 +12,8 @@ use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Payments\Models\PaymentIntent;
 use App\Modules\Payments\Models\Refund;
 use App\Modules\Payouts\Models\Payout;
+use App\Modules\Requests\Models\Quote;
+use App\Modules\Requests\Models\ServiceRequest;
 use App\Modules\Taxonomy\Models\Location;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -92,6 +94,22 @@ class Order extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<ServiceRequest, $this>
+     */
+    public function serviceRequest(): BelongsTo
+    {
+        return $this->belongsTo(ServiceRequest::class, 'service_request_id');
+    }
+
+    /**
+     * @return BelongsTo<Quote, $this>
+     */
+    public function quote(): BelongsTo
+    {
+        return $this->belongsTo(Quote::class, 'quote_id');
     }
 
     /**

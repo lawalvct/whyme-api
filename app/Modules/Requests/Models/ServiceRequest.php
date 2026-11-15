@@ -11,6 +11,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Media\Concerns\InteractsWithMedia;
 use App\Modules\Media\Contracts\HasPublicMedia;
 use App\Modules\Media\Models\Upload;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Requests\Enums\PreferredTime;
 use App\Modules\Requests\Enums\RequestStatus;
 use App\Modules\Taxonomy\Models\Category;
@@ -149,6 +150,14 @@ class ServiceRequest extends Model implements HasPublicMedia
     public function acceptedQuote(): BelongsTo
     {
         return $this->belongsTo(Quote::class, 'accepted_quote_id');
+    }
+
+    /**
+     * @return BelongsTo<Order, $this>
+     */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'order_id');
     }
 
     /**
