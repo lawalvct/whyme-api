@@ -2971,6 +2971,166 @@
                 }
             }
         },
+        "/v1/me/password": {
+            "post": {
+                "operationId": "me.password",
+                "summary": "Changes the password with the current one; every other session is signed out",
+                "tags": [
+                    "Me"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePasswordRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/deletion": {
+            "get": {
+                "operationId": "me.deletion",
+                "summary": "Whether the account can be deleted now, and if not what must be finished first",
+                "tags": [
+                    "Me"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "can_delete": {
+                                                    "type": "boolean"
+                                                },
+                                                "blockers": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "can_delete",
+                                                "blockers"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "me.destroy",
+                "summary": "Deletes the account (needs the password). 409 `account_deletion_blocked` lists what is still open",
+                "tags": [
+                    "Me"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeleteAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/terms/accept": {
+            "post": {
+                "operationId": "me.terms.accept",
+                "summary": "Accepts the current Platform Terms (after sign-up, when a new version is published). The\nversion in the request must still be the current one: a person who was shown an older text\nis told to read the new one first",
+                "tags": [
+                    "Me"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptTermsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "capabilities"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/me/capabilities": {
             "post": {
                 "operationId": "me.capabilities.store",
@@ -2994,6 +3154,366 @@
                             "application/json": {
                                 "schema": {
                                     "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/notifications": {
+            "get": {
+                "operationId": "me.notifications.index",
+                "summary": "Newest first, 20 at a time (cursor)",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `NotificationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/NotificationResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/notifications/unread": {
+            "get": {
+                "operationId": "me.notifications.unread",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/notifications/read-all": {
+            "post": {
+                "operationId": "me.notifications.read-all",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/notifications/{notification}/read": {
+            "post": {
+                "operationId": "me.notifications.read",
+                "tags": [
+                    "Notification"
+                ],
+                "parameters": [
+                    {
+                        "name": "notification",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`NotificationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/NotificationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/me/notification-preferences": {
+            "get": {
+                "operationId": "me.notification-preferences.show",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "requests": {
+                                                    "type": "boolean"
+                                                },
+                                                "jobs": {
+                                                    "type": "boolean"
+                                                },
+                                                "listings": {
+                                                    "type": "boolean"
+                                                },
+                                                "plans": {
+                                                    "type": "boolean"
+                                                },
+                                                "sms": {
+                                                    "type": "boolean"
+                                                },
+                                                "sms_available": {
+                                                    "type": "boolean",
+                                                    "description": "WHY ME has text messages switched on for essential notices."
+                                                }
+                                            },
+                                            "required": [
+                                                "requests",
+                                                "jobs",
+                                                "listings",
+                                                "plans",
+                                                "sms",
+                                                "sms_available"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "me.notification-preferences.update",
+                "tags": [
+                    "Notification"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateNotificationPreferencesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "requests": {
+                                                    "type": "boolean"
+                                                },
+                                                "jobs": {
+                                                    "type": "boolean"
+                                                },
+                                                "listings": {
+                                                    "type": "boolean"
+                                                },
+                                                "plans": {
+                                                    "type": "boolean"
+                                                },
+                                                "sms": {
+                                                    "type": "boolean"
+                                                },
+                                                "sms_available": {
+                                                    "type": "boolean",
+                                                    "description": "WHY ME has text messages switched on for essential notices."
+                                                }
+                                            },
+                                            "required": [
+                                                "requests",
+                                                "jobs",
+                                                "listings",
+                                                "plans",
+                                                "sms",
+                                                "sms_available"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -8608,6 +9128,28 @@
     },
     "components": {
         "schemas": {
+            "AcceptTermsRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "Only the platform terms are accepted this way; seller terms go with activating selling and buyer terms with checkout.",
+                        "enum": [
+                            "platform"
+                        ]
+                    },
+                    "version": {
+                        "type": "string",
+                        "description": "The version the person was shown: refused if a newer one has been published since (they must read it).",
+                        "maxLength": 30
+                    }
+                },
+                "required": [
+                    "type",
+                    "version"
+                ],
+                "title": "AcceptTermsRequest"
+            },
             "ActivateCapabilityRequest": {
                 "type": "object",
                 "properties": {
@@ -9110,6 +9652,25 @@
                 ],
                 "title": "CapabilityResource"
             },
+            "ChangePasswordRequest": {
+                "type": "object",
+                "properties": {
+                    "current_password": {
+                        "type": "string",
+                        "maxLength": 128
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 128
+                    }
+                },
+                "required": [
+                    "current_password",
+                    "password"
+                ],
+                "title": "ChangePasswordRequest"
+            },
             "ConfirmPhoneRequest": {
                 "type": "object",
                 "properties": {
@@ -9547,6 +10108,20 @@
                     "note"
                 ],
                 "title": "DeclineServiceRequestRequest"
+            },
+            "DeleteAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "password": {
+                        "type": "string",
+                        "description": "The person types their password again: deletion cannot be undone.",
+                        "maxLength": 128
+                    }
+                },
+                "required": [
+                    "password"
+                ],
+                "title": "DeleteAccountRequest"
             },
             "DevicePlatform": {
                 "type": "string",
@@ -10012,6 +10587,100 @@
                     "created_at"
                 ],
                 "title": "MessageResource"
+            },
+            "NotificationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "order_paid_seller",
+                            "order_paid_buyer",
+                            "order_accepted",
+                            "order_declined",
+                            "order_dispatched",
+                            "order_delivered",
+                            "order_confirm_reminder",
+                            "order_confirmed",
+                            "order_release_queued",
+                            "dispute_opened",
+                            "dispute_evidence",
+                            "dispute_decided",
+                            "dispute_withdrawn",
+                            "refund_sent",
+                            "refund_needs_details",
+                            "payout_paid",
+                            "payout_problem",
+                            "purchase_paid",
+                            "request_new",
+                            "request_rejected",
+                            "request_accepted",
+                            "request_declined",
+                            "request_started",
+                            "request_cancelled",
+                            "quote_sent",
+                            "quote_accepted",
+                            "quote_declined",
+                            "application_new",
+                            "application_reviewing",
+                            "application_shortlisted",
+                            "application_accepted",
+                            "application_rejected",
+                            "vacancy_approved",
+                            "vacancy_rejected",
+                            "listing_approved",
+                            "listing_rejected",
+                            "listing_hidden",
+                            "plan_ending",
+                            "plan_ended",
+                            "featured_ending"
+                        ]
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "money (always on), requests, jobs, listings or plans."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "In the reader's language (Accept-Language)."
+                    },
+                    "body": {
+                        "type": "string"
+                    },
+                    "link": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A path on the website, e.g. /orders/{id}; the apps open the same screen."
+                    },
+                    "read_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "category",
+                    "title",
+                    "body",
+                    "link",
+                    "read_at",
+                    "created_at"
+                ],
+                "title": "NotificationResource"
             },
             "OpenDisputeRequest": {
                 "type": "object",
@@ -12196,6 +12865,17 @@
                         "minLength": 8,
                         "maxLength": 128
                     },
+                    "accept_terms": {
+                        "description": "The Platform Terms tick box (ACC07): recorded with the version in force.",
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    },
                     "registration_token": {
                         "type": [
                             "string",
@@ -12248,6 +12928,7 @@
                     "last_name",
                     "phone",
                     "password",
+                    "accept_terms",
                     "device"
                 ],
                 "title": "RegisterRequest"
@@ -14042,6 +14723,27 @@
                 ],
                 "title": "UpdateListingRequest"
             },
+            "UpdateNotificationPreferencesRequest": {
+                "type": "object",
+                "properties": {
+                    "requests": {
+                        "type": "boolean"
+                    },
+                    "jobs": {
+                        "type": "boolean"
+                    },
+                    "listings": {
+                        "type": "boolean"
+                    },
+                    "plans": {
+                        "type": "boolean"
+                    },
+                    "sms": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "UpdateNotificationPreferencesRequest"
+            },
             "UpdateProfileRequest": {
                 "type": "object",
                 "properties": {
@@ -14300,6 +15002,30 @@
                             "null"
                         ]
                     },
+                    "pending_terms": {
+                        "description": "Terms to accept now: [\"platform\"] when a newer version was published (or never accepted). POST /me/terms/accept.",
+                        "anyOf": [
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "type": "string",
+                                        "const": "platform"
+                                    }
+                                ],
+                                "minItems": 1,
+                                "maxItems": 1
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0
+                            }
+                        ]
+                    },
                     "capabilities": {
                         "type": "array",
                         "items": {
@@ -14325,6 +15051,7 @@
                     "version",
                     "phone_verified_at",
                     "email_verified_at",
+                    "pending_terms",
                     "created_at"
                 ],
                 "title": "UserResource"

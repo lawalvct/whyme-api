@@ -29,7 +29,7 @@ class UserStatusActions
                 ->requiresConfirmation()
                 ->modalDescription('The user is signed out on every device and can no longer use the account until reactivated.')
                 ->schema([Textarea::make('reason')->label('Reason (kept in the audit log)')->required()->maxLength(500)])
-                ->visible(fn (User $record): bool => $record->status === UserStatus::Active)
+                ->visible(fn (User $record): bool => $record->status === UserStatus::Active && ! $record->trashed())
                 ->authorize(fn (): bool => UserResource::staff()?->can('users.manage') ?? false)
                 ->action(function (User $record, array $data): void {
                     app(SetUserStatus::class)->handle($record, UserStatus::Suspended, UserResource::staff(), $data['reason']);
@@ -41,7 +41,7 @@ class UserStatusActions
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('success')
                 ->requiresConfirmation()
-                ->visible(fn (User $record): bool => $record->status === UserStatus::Suspended)
+                ->visible(fn (User $record): bool => $record->status === UserStatus::Suspended && ! $record->trashed())
                 ->authorize(fn (): bool => UserResource::staff()?->can('users.manage') ?? false)
                 ->action(function (User $record): void {
                     app(SetUserStatus::class)->handle($record, UserStatus::Active, UserResource::staff());

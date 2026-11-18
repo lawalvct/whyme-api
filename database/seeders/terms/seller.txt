@@ -1,0 +1,116 @@
+These terms are between you (the "Seller") and WHY ME, a business based in Delta State, Nigeria ("WHY ME", "we", "us"). They apply when you sell products, offer services or post jobs on WHY ME, on the website or in our apps. They are in addition to the WHY ME Platform Terms and Privacy Policy. If they conflict on a seller matter, these Seller Terms apply.
+
+By tapping "I agree" and activating selling, you accept these terms. If you do not accept them, do not activate selling.
+
+1. WHO CAN SELL
+
+1.1 You must be at least 18 and able to enter a binding contract. If you sell for a business, you confirm you are allowed to act for it.
+1.2 You must give true details: your name, phone number, business or provider details and bank account. Keep them up to date.
+1.3 You may have one account. Do not let anyone else use it.
+1.4 To sell products you choose "Sell products"; to offer services you choose "Offer services"; to post jobs you choose "Start hiring". You may choose more than one.
+
+2. WHAT YOU MAY LIST
+
+2.1 You may list only things you are allowed to sell and can deliver, described truthfully: title, description, price, photos and location must match what the buyer will get.
+2.2 You must not list: illegal goods or services; stolen goods; counterfeit or fake branded goods; weapons, ammunition or explosives; illegal drugs or controlled medicines without proper authority; human or animal body parts; adult content; items that infringe someone's rights; anything that WHY ME's published rules or the law of Nigeria forbids.
+2.3 Photos must be your own or ones you have the right to use. Do not put phone numbers, email addresses, social media handles, links, QR codes or bank details in photos, titles or descriptions.
+2.4 Prices are in naira. A listing without a fixed price must say so, and the final price is agreed through a quote in WHY ME.
+
+3. KEEPING PAYMENT AND CHAT ON WHY ME
+
+3.1 Conversations with buyers, customers and applicants take place in WHY ME chat. Phone numbers, emails, links and bank details are blocked in chat and listings. Do not try to get round this, for example by writing numbers in words or in pictures.
+3.2 You must not ask or encourage anyone to pay you outside WHY ME for something found or agreed on WHY ME, or to leave WHY ME to complete it. A buyer who is asked to pay outside WHY ME can report you; we may suspend or close your account (see section 13).
+3.3 WHY ME's payment protection applies only to eligible payments made through WHY ME checkout. It does not cover money paid outside WHY ME.
+
+4. REVIEW OF LISTINGS AND PAGES
+
+4.1 Listings, business pages, provider pages, photos and vacancies may be checked by automatic filters and by our staff before or after they go live. We may ask for changes, refuse, pause, hide or remove anything that breaks these terms, the law or our rules. We tell you the reason in the app.
+4.2 While something is being checked it may be locked for editing.
+4.3 A returns policy you set on a listing is checked by us. Buyers see it only after we approve it. An approved policy becomes part of the order and you must honour it.
+
+5. PROTECTED PAYMENTS AND ORDERS
+
+5.1 When a buyer pays for a product, or pays an agreed quote for a service, the buyer pays WHY ME through our payment partner (currently Paystack). WHY ME holds the money. It is not yours until it is released to you under this section.
+5.2 You must accept or decline a paid order promptly. If you decline, the buyer is refunded. If you accept, you must deliver or perform what was agreed, by the agreed time.
+5.3 When you have delivered, handed over or finished the work, mark the order as delivered in WHY ME. The buyer is then asked to confirm or to report a problem.
+5.4 Release after confirmation: when the buyer confirms, the money becomes eligible for release. Release is a decision by WHY ME after our checks (see section 7). It is not instant.
+5.5 If the buyer does not respond: the buyer has 3 days after you mark the order delivered to confirm or report a problem. WHY ME does not release money automatically when that time passes. Instead our staff look at the order, contact the buyer, and check the chat and any delivery proof. We may then release the money to you, or refund the buyer. We will give you a reason.
+5.6 You must keep proof of delivery (for example a delivery note, photos, or a chat record in WHY ME) and give it to us if we ask.
+5.7 Service work must follow the agreed scope and price in the accepted quote. Extra work or a new price needs a new quote in WHY ME.
+5.8 Delivery: delivery is arranged by you. WHY ME does not currently charge or collect delivery fees. You are responsible for goods until the buyer receives them.
+
+6. PROBLEMS, DISPUTES AND REFUNDS
+
+6.1 A buyer can report a problem on an order. While a problem is open, the money stays with WHY ME and cannot be released.
+6.2 You may be asked for evidence. Reply by the date given. If you do not reply, we may decide on what we have.
+6.3 We decide each case fairly on the evidence and the returns policy approved for the listing. Our decision may be to refund the buyer in full or in part, to release the money to you, or to ask for the work to be put right.
+6.4 Refunds go back to the buyer through the payment partner. A payment partner may keep part of its fee on a refund; that is dealt with as set out in the Platform Terms. If a refund is paid, you will not receive the refunded amount.
+6.5 If money was released to you and later has to be returned (for example a payment that is reversed, a chargeback, or a decision in the buyer's favour that arises after release), you agree that WHY ME may take that amount from money due to you in the future, or ask you to repay it.
+
+7. PAYOUTS
+
+7.1 Money is paid only into a bank account in your own name (or your registered business name). We check the account name with the bank. You may add or change the account only after confirming a code sent to your phone.
+7.2 After you change your bank account there is a waiting period of 24 hours before the next payout. We tell you by text message when the account changes. If you did not make the change, contact support at once.
+7.3 Before paying you we check, among other things: that you are a verified seller, that there is no open problem on the order, that your bank account is valid, and that the amount is correct. Larger payouts need approval by a second member of staff. We may delay a payout while we check something, and we will tell you why.
+7.4 We may refuse or reverse a payout we reasonably believe is connected to fraud, a breach of these terms, or a legal requirement.
+7.5 You are responsible for your own taxes. WHY ME does not give tax advice.
+
+8. FEES
+
+8.1 Listing and receiving enquiries are free at launch. WHY ME pays the payment partner's checkout fee and its transfer fee on your payouts.
+8.2 WHY ME may charge a commission on completed orders. The rate is set by WHY ME and is currently 0%. The rate in force when the order is placed applies to that order, and you can see your amount ("You will receive") on the order before and after the sale. We will give notice before we change the commission, and the change applies only to new orders.
+8.3 Paid features (Pro plans, featured listings, job posts) are priced as shown on the Plans & promotion page when you buy. You pay at checkout, nothing renews by itself, and the price you saw is the price you pay. Payments for these features are not refundable except where the law requires or where we did not provide the feature.
+
+9. PLANS, LIMITS AND PROMOTIONS
+
+9.1 The free plan has limits on live listings and photos. These limits are shown on your Plans & promotion page and may change; we will tell you before a change takes effect.
+9.2 Pro raises those limits for the number of days you buy. When Pro ends, listings above the free limit are paused, not deleted, and you can choose which stay live.
+9.3 A featured listing or featured job shows in a separate "Sponsored" place for the days you buy, once approved. Featuring does not mean we endorse the listing, and it does not exempt it from our rules. We may stop a featured placement if the listing breaks the rules.
+
+10. JOBS (EMPLOYERS)
+
+10.1 Employers must post real vacancies, describe them honestly and must not charge applicants any fee. Job posts must not discriminate unlawfully.
+10.2 Applications reach you through WHY ME. You must treat applicants' information, including CVs, as confidential and use it only to recruit for the vacancy. Do not share or sell it.
+10.3 The first standard job post is free for 30 days. Other posts and featured posts are paid as shown on the Plans & promotion page.
+
+11. YOUR CONTENT
+
+11.1 You keep ownership of your listings, photos and text. You give WHY ME a free, non-exclusive licence to host, copy, resize, translate, display and promote them on WHY ME and in WHY ME's marketing, for as long as they are on WHY ME and for a reasonable time after.
+11.2 You promise you have the right to give us that licence and that your content does not break anyone's rights or the law.
+11.3 If someone complains that your content infringes their rights, we may remove it and tell you.
+
+12. YOUR DATA AND BUYERS' DATA
+
+12.1 We handle personal data under our Privacy Policy and the Nigeria Data Protection Act 2023.
+12.2 Buyers' delivery addresses and other personal details you receive through WHY ME are to be used only to complete that order. Do not use them for anything else, share them or keep them longer than you need.
+
+13. SUSPENSION AND ENDING
+
+13.1 We may warn you, limit your account, pause or remove listings, hold payouts, suspend or close your account if you break these terms or our rules, put buyers at risk, or if we are required to by law. Where we can, we will tell you why and how to appeal.
+13.2 While money is held for an order, we may keep holding it until the order or any problem on it is settled.
+13.3 You can stop selling at any time by closing your listings. Finish open orders first. You can ask to delete your account; some records must be kept for legal and accounting reasons.
+13.4 After your account ends, sections about money you owe, content licences, liability and governing law continue.
+
+14. OUR RESPONSIBILITY
+
+14.1 WHY ME is a marketplace. The contract of sale or service is between you and the buyer. We are not the seller, the buyer or the employer.
+14.2 We aim to keep WHY ME running but cannot promise it will always be available or error-free.
+14.3 We are not responsible for losses that were not reasonably foreseeable, for lost profit or lost business, or for what buyers, sellers or others do or fail to do, to the extent the law allows. Nothing here limits liability that cannot be limited by law.
+14.4 You are responsible to us for losses we suffer, and claims made against us, because you broke these terms or the law.
+
+15. CHANGES TO THESE TERMS
+
+15.1 We may update these terms. We will tell you in the app and by notification before a material change takes effect, and ask you to accept the new version if the law requires or the change is significant. If you keep selling after the effective date you accept the change. If you do not agree, stop selling before it takes effect.
+15.2 Orders already placed continue under the terms that applied when they were placed.
+
+16. SUPPORT AND COMPLAINTS
+
+Contact us using the support contact shown on WHY ME. We will try to answer within a few working days.
+
+17. GENERAL
+
+17.1 These terms are governed by the laws of the Federal Republic of Nigeria. The courts of Nigeria have jurisdiction, except where the law gives you the right to go elsewhere.
+17.2 If a part of these terms is found unenforceable, the rest still applies.
+17.3 If we do not enforce a right straight away, we do not give it up.
+17.4 You may not transfer your account or rights under these terms without our written consent.
+17.5 These terms may also be shown in Igbo. If the two differ, the English version applies.

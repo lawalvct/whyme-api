@@ -15,6 +15,8 @@ Schedule::command('whyme:payments-reconcile')->everyFiveMinutes()->onOneServer()
 // Delivered orders whose buyer never answered go to the staff queue (DEC07). Flags only; releases nothing.
 Schedule::command('whyme:orders-flag-silent')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('whyme:payouts-reconcile')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+// Confirm-delivery, Pro-ending and featured-ending reminders; each one is sent once (NOT01, DEC07).
+Schedule::command('whyme:notifications-remind')->hourly()->onOneServer()->withoutOverlapping();
 Schedule::command('whyme:monetisation-expire')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
 
 Schedule::command('model:prune')->dailyAt('03:15')->onOneServer()->withoutOverlapping();

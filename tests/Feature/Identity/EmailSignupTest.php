@@ -191,6 +191,7 @@ class EmailSignupTest extends TestCase
             'last_name' => 'Obi',
             'phone' => '0803 123 4567',
             'password' => 'secret-pass',
+            'accept_terms' => true,
             'code' => $code,
             'device' => ['id' => 'device-web-0001', 'platform' => 'web'],
         ];

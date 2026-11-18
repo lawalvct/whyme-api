@@ -21,12 +21,17 @@ Route::prefix('auth')->name('auth.')->withoutMiddleware(EnsureIdempotency::class
 });
 
 Route::get('terms/{type}', TermsController::class)
-    ->whereIn('type', [TermsVersion::TYPE_PLATFORM, TermsVersion::TYPE_SELLER, TermsVersion::TYPE_BUYER])
+    ->whereIn('type', TermsVersion::TYPES)
     ->name('terms.show');
 
 Route::middleware(['auth:sanctum', EnsureAccountActive::class])->prefix('me')->name('me.')->group(function () {
     Route::get('/', [MeController::class, 'show'])->name('show');
     Route::patch('/', [MeController::class, 'update'])->name('update');
+    Route::post('password', [MeController::class, 'changePassword'])->middleware('throttle:auth')->name('password');
+    Route::get('deletion', [MeController::class, 'deletion'])->name('deletion');
+    // POST, not DELETE: the password goes in the body, never in a URL.
+    Route::post('deletion', [MeController::class, 'destroy'])->middleware('throttle:auth')->name('destroy');
+    Route::post('terms/accept', [MeController::class, 'acceptTerms'])->middleware('throttle:60,1')->name('terms.accept');
     // Turning on selling or services is part of the seller centre: it needs a confirmed phone.
     Route::post('capabilities', [MeController::class, 'activateCapability'])->middleware(EnsurePhoneVerified::class)->name('capabilities.store');
     // Confirm the phone by SMS (accounts that signed up with a code by email).

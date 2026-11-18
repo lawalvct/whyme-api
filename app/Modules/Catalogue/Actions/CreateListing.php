@@ -38,7 +38,7 @@ class CreateListing
             return $existing;
         }
 
-        return DB::transaction(function () use ($seller, $data) {
+        return DB::transaction(function () use ($seller, $data, $kind) {
             $listing = new Listing([...Arr::except($data, ['photo_ids', 'refund_policy']), 'seller_id' => $seller->getKey()]);
             $listing->refreshSearchText();
 

@@ -19,6 +19,12 @@ class TermsVersion extends Model
     /** WHY ME Protected Payment: what is covered, release and refund rules (FIN07). Shown at checkout. */
     public const TYPE_BUYER = 'buyer';
 
+    /** Published and versioned like the terms, but read, not accepted. */
+    public const TYPE_PRIVACY = 'privacy';
+
+    /** @var list<string> */
+    public const TYPES = [self::TYPE_PLATFORM, self::TYPE_SELLER, self::TYPE_BUYER, self::TYPE_PRIVACY];
+
     protected function casts(): array
     {
         return [

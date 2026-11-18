@@ -84,8 +84,8 @@ enum BillingSku: string
     public function title(): string
     {
         return match ($this) {
-            self::VendorPro30d => 'Vendor Pro (30 days)',
-            self::ProviderPro30d => 'Service Provider Pro (30 days)',
+            self::VendorPro30d => 'Seller Pro (30 days)',
+            self::ProviderPro30d => 'Service provider Pro (30 days)',
             self::FeaturedListing7d => 'Featured Listing Placement (7 days)',
             self::FeaturedListing30d => 'Featured Listing Placement (30 days)',
             self::JobStandard30d => 'Standard Job Post (30 days)',

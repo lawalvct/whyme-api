@@ -29,6 +29,8 @@ final class Decisions
         // How long a buyer has to confirm or report a problem after the seller says it was delivered (DEC07).
         'confirm_window_days' => ['orders.confirm_window_days', 3, 'int'],
         'require_verified_seller' => ['payouts.require_verified_seller', true, 'bool'],
+        // Text messages for the few essential notices (new paid order, confirm delivery, refund or payout problem). Each costs money.
+        'notification_sms' => ['notifications.sms_enabled', false, 'bool'],
         // Plans and limits (PRD §12, DEC12)
         'listing_cap_product' => ['listings.cap.basic.product', 5, 'int'],
         'listing_cap_service' => ['listings.cap.basic.service', 3, 'int'],

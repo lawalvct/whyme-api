@@ -2,7 +2,9 @@
 
 namespace App\Modules\Identity\Http\Resources;
 
+use App\Modules\Identity\Models\TermsVersion;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\TermsAcceptances;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,6 +33,8 @@ class UserResource extends JsonResource
             'version' => $this->version,
             'phone_verified_at' => $this->phone_verified_at?->toIso8601String(),
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
+            /** Terms to accept now: ["platform"] when a newer version was published (or never accepted). POST /me/terms/accept. */
+            'pending_terms' => app(TermsAcceptances::class)->pending($this->resource) ? [TermsVersion::TYPE_PLATFORM] : [],
             'capabilities' => CapabilityResource::collection($this->whenLoaded('capabilities')),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

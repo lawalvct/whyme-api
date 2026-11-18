@@ -7,6 +7,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\OtpService;
 use App\Modules\Identity\Services\RegistrationPasses;
 use App\Modules\Identity\Services\SessionIssuer;
+use App\Modules\Identity\Services\TermsAcceptances;
 use App\Modules\Platform\Exceptions\ApiException;
 use App\Modules\Platform\Services\Audit;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -29,6 +30,7 @@ class RegisterUser
         private readonly OtpService $otp,
         private readonly SessionIssuer $sessions,
         private readonly RegistrationPasses $passes,
+        private readonly TermsAcceptances $terms,
     ) {}
 
     /**
@@ -105,6 +107,7 @@ class RegisterUser
 
         $user->forceFill($email !== null ? ['email_verified_at' => now()] : ['phone_verified_at' => now()])->save();
 
+        $this->terms->accept($user);
         $token = $this->sessions->issue($user, $data['device'], $request);
         Audit::record('user.registered', $user, actor: $user);
 

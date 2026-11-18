@@ -36,7 +36,9 @@ class UserInfolist
                     ->label('Joined')
                     ->dateTime(),
                 TextEntry::make('deleted_at')
+                    ->label('Account deleted')
                     ->dateTime()
+                    ->helperText('Deleted by the person: name, phone, email, password, listings, CVs and bank details were removed. Orders, payments and payouts are kept without personal details.')
                     ->visible(fn (User $record): bool => $record->trashed()),
             ]);
     }

@@ -106,6 +106,9 @@ class PlatformDecisions extends Page
                             ->minValue(1)
                             ->maxValue(30)
                             ->required(),
+                        Toggle::make('notification_sms')
+                            ->label('Send text messages for essential notices')
+                            ->helperText('New paid order (to the seller), "please confirm delivery" (to the buyer), and refund or payout problems. Each text costs money through Termii. Everything is in the in-app notifications either way, and people can turn texts off.'),
                         Toggle::make('require_verified_seller')
                             ->label('Release only to verified sellers')
                             ->helperText('Sellers whose documents WHY ME has verified (STA02). Turn off only while verification isn\'t running yet.'),
@@ -120,15 +123,15 @@ class PlatformDecisions extends Page
                         TextInput::make('profile_max_photos')->label('Photos per business or provider page')->integer()->minValue(1)->maxValue(30)->required(),
                     ]),
                 Section::make('Pro plans and digital feature prices')
-                    ->description('Pro limits and website Business Center prices (MON01–MON06, DEC10–DEC13). Earlier purchases keep the price they were bought with.')
+                    ->description('Pro limits and website Plans & promotion prices (MON01–MON06, DEC10–DEC13). Earlier purchases keep the price they were bought with.')
                     ->columns(2)
                     ->schema([
                         TextInput::make('listing_cap_pro_product')->label('Pro active product listings')->integer()->minValue(1)->maxValue(5000)->required(),
                         TextInput::make('listing_cap_pro_service')->label('Pro active service listings')->integer()->minValue(1)->maxValue(5000)->required(),
                         TextInput::make('listing_max_photos_pro')->label('Pro photos per listing')->integer()->minValue(1)->maxValue(30)->required(),
                         TextInput::make('profile_max_photos_pro')->label('Pro photos per business or provider page')->integer()->minValue(1)->maxValue(50)->required(),
-                        TextInput::make('price_vendor_pro_naira')->label('Vendor Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
-                        TextInput::make('price_provider_pro_naira')->label('Service Provider Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_vendor_pro_naira')->label('Seller Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
+                        TextInput::make('price_provider_pro_naira')->label('Service provider Pro 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
                         TextInput::make('price_featured_7d_naira')->label('Featured listing 7 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
                         TextInput::make('price_featured_30d_naira')->label('Featured listing 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
                         TextInput::make('price_job_standard_naira')->label('Standard job post 30 days (₦)')->numeric()->minValue(0)->prefix('₦')->required(),
