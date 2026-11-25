@@ -4,6 +4,8 @@ namespace Tests\Feature\Payouts;
 
 use App\Filament\Pages\Funding;
 use App\Filament\Resources\ReleaseQueue\Pages\ListReleases;
+use App\Filament\Resources\Users\Pages\ViewUser;
+use App\Filament\Resources\Users\RelationManagers\CapabilitiesRelationManager;
 use App\Modules\Catalogue\Models\Listing;
 use App\Modules\Disputes\Models\Dispute;
 use App\Modules\Identity\Models\Admin;
@@ -236,6 +238,22 @@ class PayoutTest extends TestCase
         // Half refunded to the buyer: commission is charged only on the half the seller keeps.
         $this->assertSame(36_250, ReleaseChecks::commissionOn(72_500, self::TOTAL, self::TOTAL / 2));
         $this->assertSame(0, ReleaseChecks::commissionOn(72_500, self::TOTAL, 0));
+    }
+
+    public function test_a_moderator_verifying_the_seller_in_the_console_unblocks_their_release(): void
+    {
+        $order = $this->releasableOrder();
+        $this->account();
+        $capability = UserCapability::where('user_id', $this->seller->id)->firstOrFail();
+        $capability->forceFill(['verification_state' => 'unverified'])->save();
+        $this->assertContains('seller_not_verified', app(ReleaseChecks::class)->failures($order->fresh()));
+
+        $this->actingAs($this->staff('moderator'), 'admin');
+        Livewire::test(CapabilitiesRelationManager::class, ['ownerRecord' => $this->seller, 'pageClass' => ViewUser::class])
+            ->callTableAction('verify', $capability, data: ['note' => 'Met at the shop; ID matches the account name.'])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertNotContains('seller_not_verified', app(ReleaseChecks::class)->failures($order->fresh()));
     }
 
     public function test_the_checks_stop_a_release_that_shouldnt_happen(): void

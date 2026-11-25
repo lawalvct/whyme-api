@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users;
 
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
+use App\Filament\Resources\Users\RelationManagers\CapabilitiesRelationManager;
 use App\Filament\Resources\Users\Schemas\UserInfolist;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Modules\Identity\Models\Admin;
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * Marketplace accounts. Read-only for staff: people sign up themselves, and
- * staff can only suspend or reactivate (with `users.manage`), which is audited.
+ * staff can only suspend or reactivate (with `users.manage`) and verify sellers,
+ * providers and employers (with `verification.review`). Both are audited.
  */
 class UserResource extends Resource
 {
@@ -47,6 +49,13 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            CapabilitiesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

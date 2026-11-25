@@ -45,6 +45,7 @@ enum NotificationType: string
     case ApplicationShortlisted = 'application_shortlisted';
     case ApplicationAccepted = 'application_accepted';
     case ApplicationRejected = 'application_rejected';
+    case ApplicationRefused = 'application_refused';
     case VacancyApproved = 'vacancy_approved';
     case VacancyRejected = 'vacancy_rejected';
 
@@ -65,7 +66,7 @@ enum NotificationType: string
             self::RequestNew, self::RequestRejected, self::RequestAccepted, self::RequestDeclined, self::RequestStarted,
             self::RequestCancelled, self::QuoteSent, self::QuoteAccepted, self::QuoteDeclined => 'requests',
             self::ApplicationNew, self::ApplicationReviewing, self::ApplicationShortlisted, self::ApplicationAccepted,
-            self::ApplicationRejected, self::VacancyApproved, self::VacancyRejected => 'jobs',
+            self::ApplicationRejected, self::ApplicationRefused, self::VacancyApproved, self::VacancyRejected => 'jobs',
             self::ListingApproved, self::ListingRejected, self::ListingHidden => 'listings',
             self::PlanEnding, self::PlanEnded, self::FeaturedEnding => 'plans',
             default => 'money',

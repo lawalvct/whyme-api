@@ -31,7 +31,7 @@ class OwnerVacancyController
         ]);
 
         $vacancies = Vacancy::with(OwnerVacancyResource::WITH)
-            ->withCount(['applications' => fn ($q) => $q->where('status', '!=', ApplicationStatus::Held)])
+            ->withCount(['applications' => fn ($q) => $q->whereNotIn('status', ApplicationStatus::hiddenFromEmployer())])
             ->where('employer_id', $request->user()->getKey())
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->orderByDesc('updated_at')
@@ -89,7 +89,7 @@ class OwnerVacancyController
     private function own(Request $request, string $id): Vacancy
     {
         return Vacancy::with(OwnerVacancyResource::WITH)
-            ->withCount(['applications' => fn ($q) => $q->where('status', '!=', ApplicationStatus::Held)])
+            ->withCount(['applications' => fn ($q) => $q->whereNotIn('status', ApplicationStatus::hiddenFromEmployer())])
             ->where('employer_id', $request->user()->getKey())
             ->findOrFail($id);
     }

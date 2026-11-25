@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ReleaseQueue;
 use App\Filament\Concerns\RequiresStaffPermission;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\ReleaseQueue\Pages\ListReleases;
+use App\Filament\Resources\Users\UserResource;
 use App\Modules\Identity\Models\Admin;
 use App\Modules\Orders\Enums\FundsState;
 use App\Modules\Orders\Models\Order;
@@ -93,7 +94,11 @@ class ReleaseQueueResource extends Resource
                     ->searchable()
                     ->url(fn (Order $record) => OrderResource::canViewAny() ? OrderResource::getUrl('view', ['record' => $record]) : null),
                 TextColumn::make('title')->limit(30),
-                TextColumn::make('seller.name')->label('Seller')->description(fn (Order $record) => $record->seller?->phone),
+                // "seller not verified" is fixed on the seller's page: Verify, under Selling, services and hiring.
+                TextColumn::make('seller.name')
+                    ->label('Seller')
+                    ->description(fn (Order $record) => $record->seller?->phone)
+                    ->url(fn (Order $record) => $record->seller_id !== null && UserResource::canViewAny() ? UserResource::getUrl('view', ['record' => $record->seller_id]) : null),
                 TextColumn::make('release')
                     ->label('To release')
                     ->state(fn (Order $record) => $checks->amount($record))
@@ -295,7 +300,7 @@ class ReleaseQueueResource extends Resource
             'refund_open' => 'refund in progress',
             'needs_staff' => 'flagged for staff',
             'seller_suspended' => 'seller suspended',
-            'seller_not_verified' => 'seller not verified',
+            'seller_not_verified' => 'seller not verified (open the seller to verify)',
             'no_payout_account' => 'no bank account',
             'payout_account_cooling_off' => 'bank account just changed',
             'nothing_to_release' => 'nothing to release',

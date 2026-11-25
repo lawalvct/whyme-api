@@ -137,6 +137,10 @@ return [
         'title' => 'Good news about :title',
         'body' => 'The employer accepted your application. Check your messages for next steps.',
     ],
+    'application_refused' => [
+        'title' => 'Application :number was not sent',
+        'body' => 'WHY ME could not send your application for :title. Open it to see why.',
+    ],
     'application_rejected' => [
         'title' => 'Update on your application',
         'body' => 'The employer did not go ahead with your application for :title.',

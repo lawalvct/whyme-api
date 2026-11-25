@@ -45,7 +45,7 @@ class ApplicationController
             ->when(
                 $asEmployer,
                 fn ($q) => $q->where('employer_id', $user->getKey())
-                    ->where('status', '!=', ApplicationStatus::Held),
+                    ->whereNotIn('status', ApplicationStatus::hiddenFromEmployer()),
                 fn ($q) => $q->where('applicant_id', $user->getKey()),
             )
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -71,7 +71,7 @@ class ApplicationController
             ->findOrFail($vacancy);
 
         $applications = Application::where('vacancy_id', $ownedVacancy->getKey())
-            ->where('status', '!=', ApplicationStatus::Held)
+            ->whereNotIn('status', ApplicationStatus::hiddenFromEmployer())
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->with(ApplicationResource::WITH)
             ->orderByDesc('id')

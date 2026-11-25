@@ -101,7 +101,7 @@ class Application extends Model
         $id = $user->getKey();
         $query->where(fn (Builder $q) => $q->where('applicant_id', $id)
             ->orWhere(fn (Builder $e) => $e->where('employer_id', $id)
-                ->where('status', '!=', ApplicationStatus::Held)));
+                ->whereNotIn('status', ApplicationStatus::hiddenFromEmployer())));
     }
 
     /** @return 'applicant'|'employer'|null */

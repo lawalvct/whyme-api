@@ -103,6 +103,8 @@ class NotificationRules
             'shortlisted' => $this->send($application->applicant_id, T::ApplicationShortlisted, $key, $params, $link),
             'accepted' => $this->send($application->applicant_id, T::ApplicationAccepted, $key, $params, $link),
             'rejected' => $event->actor_type !== 'system' ? $this->send($application->applicant_id, T::ApplicationRejected, $key, $params, $link) : null,
+            // A moderator stopped a held application: it never reached the employer.
+            'refused' => $this->send($application->applicant_id, T::ApplicationRefused, $key, $params, $link),
             default => null,
         };
     }

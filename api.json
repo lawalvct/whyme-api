@@ -9219,6 +9219,7 @@
                             "shortlisted",
                             "accepted",
                             "rejected",
+                            "refused",
                             "withdrawn"
                         ]
                     },
@@ -9549,7 +9550,7 @@
             },
             "ApplicationStatus": {
                 "type": "string",
-                "description": "Lifecycle of a job application (JOB03, JOB04, PRD \u00a75). `held` is for applications whose cover note triggered a ContentGuard hold: only the applicant and staff see them until reviewed.\n",
+                "description": "Lifecycle of a job application (JOB03, JOB04, PRD \u00a75). `held` is for applications whose cover note triggered a ContentGuard hold: only the applicant and staff see them until a moderator delivers them (`applied`) or refuses them (`refused`). A refused application never reached the employer; `rejected` is the employer's own decision.\n",
                 "enum": [
                     "held",
                     "applied",
@@ -9557,6 +9558,7 @@
                     "shortlisted",
                     "accepted",
                     "rejected",
+                    "refused",
                     "withdrawn"
                 ],
                 "title": "ApplicationStatus"
@@ -10629,6 +10631,7 @@
                             "application_shortlisted",
                             "application_accepted",
                             "application_rejected",
+                            "application_refused",
                             "vacancy_approved",
                             "vacancy_rejected",
                             "listing_approved",
