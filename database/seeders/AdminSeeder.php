@@ -22,7 +22,10 @@ class AdminSeeder extends Seeder
             return;
         }
 
-        $admin = Admin::firstOrCreate(['email' => $email], ['name' => 'Super Admin', 'password' => $password]);
+        $admin = Admin::updateOrCreate(
+            ['email' => $email],
+            ['name' => 'Super Admin', 'password' => $password, 'is_active' => true],
+        );
         $admin->assignRole('super-admin');
     }
 }
