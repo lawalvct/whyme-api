@@ -70,10 +70,9 @@ return new class extends Migration
             $table->unsignedSmallInteger('term_days')->default(30);
             $table->timestamp('consumed_at')->nullable();
             $table->timestamp('expires_at')->nullable();
-            $table->char('free_first_employer_id', 26)->nullable()->storedAs("IF(kind = 'free_first', employer_id, NULL)");
+            $table->char('free_first_employer_id', 26)->nullable()->unique();
             $table->timestamps();
 
-            $table->unique('free_first_employer_id');
             $table->index(['employer_id', 'kind']);
             $table->index('vacancy_id');
         });
